@@ -8,7 +8,7 @@ import (
 
 func TestRecipesFolderSetSavesAndSwitches(t *testing.T) {
 	root := t.TempDir()
-	p := Paths{Home: filepath.Join(root, "app"), Recipes: filepath.Join(root, "Documents", "Cornmeal Recipes")}
+	p := Paths{Home: filepath.Join(root, "app"), Recipes: filepath.Join(root, "Documents", "Recipes")}
 	os.MkdirAll(p.Home, 0o700)
 	(Settings{Port: 8484}).Save(p.Home)
 	var moved string
@@ -43,7 +43,7 @@ func TestRecipesFolderRefusesRiskyFolders(t *testing.T) {
 
 func TestExistingFindsTheClosestFolder(t *testing.T) {
 	root := t.TempDir()
-	if got := existing(filepath.Join(root, "Documents", "Cornmeal Recipes")); got != root {
+	if got := existing(filepath.Join(root, "Documents", "Recipes")); got != root {
 		t.Errorf("got %q, want %q", got, root)
 	}
 	if got := existing(root); got != root {

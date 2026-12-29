@@ -15,7 +15,7 @@ import (
 func TestPathsForEachSystem(t *testing.T) {
 	env := map[string]string{"LOCALAPPDATA": `C:\Users\jo\AppData\Local`}
 	getenv := func(k string) string { return env[k] }
-	withDocs := func(string) bool { return true }
+	withDocs := func(d string) bool { return strings.HasSuffix(d, "Documents") }
 	noDocs := func(string) bool { return false }
 
 	cases := []struct {
@@ -29,21 +29,21 @@ func TestPathsForEachSystem(t *testing.T) {
 			Bin:     "/home/jo/.local/bin/cornmeal",
 			OldBin:  "/home/jo/.local/bin/foodsday",
 			Data:    "/home/jo/.local/share/cornmeal/data",
-			Recipes: "/home/jo/Documents/Cornmeal Recipes",
+			Recipes: "/home/jo/Documents/Recipes",
 		}},
 		{"linux", noDocs, "/home/jo", Paths{
 			Home:    "/home/jo/.local/share/cornmeal",
 			Bin:     "/home/jo/.local/bin/cornmeal",
 			OldBin:  "/home/jo/.local/bin/foodsday",
 			Data:    "/home/jo/.local/share/cornmeal/data",
-			Recipes: "/home/jo/Cornmeal Recipes",
+			Recipes: "/home/jo/Recipes",
 		}},
 		{"darwin", withDocs, "/Users/jo", Paths{
 			Home:    "/Users/jo/Library/Application Support/Cornmeal",
 			Bin:     "/Users/jo/Applications/Cornmeal.app/Contents/MacOS/cornmeal",
 			OldBin:  "/Users/jo/Applications/Foods Day.app/Contents/MacOS/foodsday",
 			Data:    "/Users/jo/Library/Application Support/Cornmeal/data",
-			Recipes: "/Users/jo/Documents/Cornmeal Recipes",
+			Recipes: "/Users/jo/Documents/Recipes",
 		}},
 	}
 	for _, c := range cases {
@@ -219,7 +219,7 @@ func testInstaller(t *testing.T) (*Installer, *fakeService, *[]string) {
 		Home:    filepath.Join(root, "app"),
 		Bin:     filepath.Join(root, "bin", "cornmeal"),
 		Data:    filepath.Join(root, "app", "data"),
-		Recipes: filepath.Join(root, "Documents", "Cornmeal Recipes"),
+		Recipes: filepath.Join(root, "Documents", "Recipes"),
 	}
 	svc := &fakeService{paths: p}
 	var opened []string
@@ -469,7 +469,8 @@ func TestFoodsDayInstallsKeepTheirFolders(t *testing.T) {
 		{"darwin", "/home/jo/Library/Application Support/Foods Day", docs + "/Foods Day Recipes"},
 		{"linux", "/home/jo/.local/share/foods-day", docs + "/Foods Day Recipes"},
 	} {
-		there := []string{docs, c.home, c.recipes}
+		// Their own Recipes folder has nothing to do with the app.
+		there := []string{docs, c.home, c.recipes, docs + "/Recipes"}
 		p, err := pathsFor(c.goos, getenv, "/home/jo", docs, func(d string) bool { return slices.Contains(there, d) })
 		if err != nil {
 			t.Fatal(err)

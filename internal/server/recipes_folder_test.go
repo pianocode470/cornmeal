@@ -38,7 +38,7 @@ func setupWithFolder(dir string) string {
 
 func TestSetupOffersRecipesFolderOnComputerInstalls(t *testing.T) {
 	opts := testOptions(t)
-	folder := &fakeFolder{current: "/home/jo/Documents/Cornmeal Recipes", browse: true}
+	folder := &fakeFolder{current: "/home/jo/Documents/Recipes", browse: true}
 	opts.RecipesFolder = folder
 	h := New(opts)
 
@@ -139,7 +139,7 @@ func TestFromThisComputerNeedsLocalAddress(t *testing.T) {
 
 func TestSetupFromAPhoneUsesTheSuggestedFolder(t *testing.T) {
 	opts := testOptions(t)
-	folder := &fakeFolder{current: "/home/jo/Documents/Cornmeal Recipes"}
+	folder := &fakeFolder{current: "/home/jo/Documents/Recipes"}
 	opts.RecipesFolder = folder
 	phone := newClient(t, New(opts))
 	phone.ip = "192.168.1.20"
@@ -152,7 +152,7 @@ func TestSetupFromAPhoneUsesTheSuggestedFolder(t *testing.T) {
 	if rec, _ := phone.do("POST", "/api/setup", setupBody()); rec.Code != http.StatusOK {
 		t.Fatalf("setup: status %d", rec.Code)
 	}
-	if len(folder.set) != 1 || folder.set[0] != "/home/jo/Documents/Cornmeal Recipes" {
+	if len(folder.set) != 1 || folder.set[0] != "/home/jo/Documents/Recipes" {
 		t.Fatalf("saved folders %v", folder.set)
 	}
 	// Signed in, Settings can show where it is.
