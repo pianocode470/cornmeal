@@ -1,0 +1,16 @@
+# Weekly update pull requests. Any new or changed dependency still has to
+# pass the license check, and DEPENDENCIES.md must be updated to match.
+version: 2
+updates:
+  - package-ecosystem: gomod
+    directory: /
+    schedule:
+      interval: weekly
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+  - package-ecosystem: docker
+    directory: /
+    schedule:
+      interval: weekly

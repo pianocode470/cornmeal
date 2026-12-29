@@ -1,0 +1,144 @@
+name: Release
+
+# Push a version tag (for example: git tag v0.1.0 && git push origin v0.1.0),
+# or publish a release with a new v* tag on github.com, to build the Windows, Mac and Linux downloads and attach them to a GitHub
+# Release, and to publish the container image.
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: read
+
+# Installed copies look for updates in this repository's releases. That needs
+# the secret UPDATE_SIGNING_SECRET; until it is set, the app doesn't look for
+# updates. See tools/release/README.md.
+jobs:
+  release:
+    name: Build and publish downloads
+    # A private copy used for development never publishes. The image job needs
+    # this one, so it is skipped too.
+    if: ${{ !github.event.repository.private }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write # create the GitHub Release
+    env:
+      # Where installed copies find updates: empty when releases aren't signed.
+      UPDATE_SOURCE: ${{ secrets.UPDATE_SIGNING_SECRET != '' && github.repository || '' }}
+    outputs:
+      update_source: ${{ steps.build.outputs.update_source }}
+      update_key: ${{ steps.build.outputs.update_key }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+
+      - name: Tests and license check
+        run: |
+          go test ./...
+          go run ./tools/licensecheck
+
+      # Installed copies only accept an update signed with the same secret as
+      # the one before it, so stop here if the secret was changed by accident.
+      - name: Check that installed copies can follow this release
+        if: env.UPDATE_SOURCE != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+          UPDATE_SIGNING_SECRET: ${{ secrets.UPDATE_SIGNING_SECRET }}
+        run: |
+          last="$(gh api "repos/$UPDATE_SOURCE/releases?per_page=100" --jq '[.[] | select(.assets | any(.name == "update.json.sig"))][0].tag_name // ""')"
+          if [ -n "$last" ]; then
+            gh release download "$last" --repo "$UPDATE_SOURCE" --dir previous -p update.json -p update.json.sig
+            go run ./tools/release -previous previous -updates "$UPDATE_SOURCE" -check-only
+          fi
+
+      - name: Build downloads
+        id: build
+        env:
+          TAG: ${{ github.ref_name }}
+          UPDATE_SIGNING_SECRET: ${{ secrets.UPDATE_SIGNING_SECRET }}
+        run: |
+          go run ./tools/release -version "$TAG" -updates "$UPDATE_SOURCE" -out dist
+          if [ -n "$UPDATE_SOURCE" ]; then
+            echo "update_source=$UPDATE_SOURCE" >> "$GITHUB_OUTPUT"
+            echo "update_key=$(go run ./tools/release -print-key)" >> "$GITHUB_OUTPUT"
+          fi
+
+      # gh comes with GitHub's runners, so no extra action is needed.
+      # The tag can come from a git push or from "Draft a new release" on
+      # github.com (handy from a phone). In the second case the release
+      # already exists, so the downloads are attached to it instead.
+      # Tags with a hyphen (v0.1.0-test1) are marked as pre-releases.
+      - name: Publish the GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            # People can already see this release. The app ignores it until
+            # the signature is there, so that goes last.
+            for f in dist/*; do
+              [ "$f" = dist/update.json.sig ] || gh release upload "$TAG" "$f" --repo "$GITHUB_REPOSITORY" --clobber
+            done
+            if [ -f dist/update.json.sig ]; then
+              gh release upload "$TAG" dist/update.json.sig --repo "$GITHUB_REPOSITORY" --clobber
+            fi
+          else
+            prerelease=""
+            case "$TAG" in *-*) prerelease="--prerelease" ;; esac
+            gh release create "$TAG" dist/* \
+              --repo "$GITHUB_REPOSITORY" \
+              --verify-tag \
+              --title "Cornmeal $TAG" \
+              --generate-notes \
+              $prerelease
+          fi
+
+  image:
+    name: Publish the container image
+    needs: release
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+
+      # "latest" is the newest finished release, "test" the newest test build.
+      - id: meta
+        uses: docker/metadata-action@dc802804100637a589fabce1cb79ff13a1411302 # v6.2.0
+        with:
+          images: ghcr.io/${{ github.repository }}
+          flavor: latest=false
+          tags: |
+            type=raw,value=${{ github.ref_name }}
+            type=raw,value=latest,enable=${{ !contains(github.ref_name, '-') }}
+            type=raw,value=test,enable=${{ contains(github.ref_name, '-') }}
+
+      - name: Sign in to GitHub's container registry
+        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: .
+          platforms: linux/amd64,linux/arm64
+          push: true
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          build-args: |
+            VERSION=${{ github.ref_name }}
+            UPDATE_SOURCE=${{ needs.release.outputs.update_source }}
+            UPDATE_KEY=${{ needs.release.outputs.update_key }}
+          provenance: false

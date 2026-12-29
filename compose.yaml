@@ -1,0 +1,86 @@
+# Cornmeal with Docker Compose or Podman Compose.
+#
+# Full guide: INSTALL.md. In short:
+#   1. Put this file in a folder with two folders next to it:
+#        mkdir -p data recipes
+#   2. Make a file named .env next to this one (every setting below can go
+#      there), at least:
+#        PUID=1000            # your user number: run `id` and copy uid
+#        PGID=1000            # your group number: gid from `id`
+#        TZ=America/Chicago   # your time zone
+#   3. Start it:
+#        docker compose up -d        (or: podman compose up -d)
+#   4. Open http://<this-machine>:8080 right away and choose your password.
+#      Whoever opens it first gets to, so don't put it on the internet yet.
+#
+# Update later with: docker compose pull && docker compose up -d
+#
+# Rootless Podman: also uncomment "userns_mode: keep-id" below.
+# Fedora, RHEL and other SELinux systems: use the ":Z" volume lines below.
+
+services:
+  cornmeal:
+    image: ghcr.io/pianocode470/cornmeal:latest
+    restart: unless-stopped
+
+    # Rootless Podman only: makes your user the same number inside the
+    # container, so the folders stay yours and PUID/PGID line up.
+    # userns_mode: keep-id
+
+    # Run as the user that owns the data and recipes folders, so the app
+    # can write to them. Without PUID/PGID it runs as 65532, and
+    # the folders must belong to that user. Unraid uses 99:100.
+    user: "${PUID:-65532}:${PGID:-65532}"
+
+    environment:
+      # Your time zone (for example America/Chicago or Europe/London), so
+      # the nightly backup runs at your local time.
+      TZ: "${TZ:-UTC}"
+      # Hour of the nightly backup, 0-23. Backups go in data/backups and
+      # the newest 14 are kept.
+      CORNMEAL_BACKUP_HOUR: "${CORNMEAL_BACKUP_HOUR:-3}"
+      # Set to true when you open the app through HTTPS (a reverse proxy
+      # or Tailscale), so sign-in cookies are only sent over HTTPS. Keep
+      # false for plain http:// on your home network.
+      CORNMEAL_HTTPS: "${CORNMEAL_HTTPS:-false}"
+
+      # How often, in seconds, the recipes folder is checked for new PDFs
+      # (5-3600).
+      CORNMEAL_SCAN_SECONDS: "${CORNMEAL_SCAN_SECONDS:-30}"
+
+      # The app asks GitHub a few times a day whether a new version is out
+      # and says so in Settings. Nothing about you is sent. false turns
+      # that off; the button in Settings still works.
+      CORNMEAL_UPDATE_CHECK: "${CORNMEAL_UPDATE_CHECK:-true}"
+
+    ports:
+      # Left: the port you open in the browser. Set CORNMEAL_PORT=8484 (or
+      # any free port) in .env if 8080 is taken. Right: leave at 8080.
+      - "${CORNMEAL_PORT:-8080}:8080"
+
+    volumes:
+      # Database, copies of imported PDFs, photos and nightly backups. Back this
+      # folder up.
+      - ./data:/data
+      # Drop recipe PDFs here. Other files are ignored.
+      - ./recipes:/recipes
+      # The image ships no certificate bundle. It borrows this machine's,
+      # read-only, for secure connections. Nothing uses it yet; checking for
+      # updates will.
+      - /etc/ssl/certs:/etc/ssl/certs:ro
+
+      # Fedora, RHEL and other SELinux systems: use these three lines
+      # instead of the three above. (/etc/ssl/certs there holds only links,
+      # so the bundle file is mounted directly. Never add :Z to it.)
+      # - ./data:/data:Z
+      # - ./recipes:/recipes:Z
+      # - /etc/pki/ca-trust/extracted/pem/tls-ca-bundle.pem:/etc/ssl/certs/ca-certificates.crt:ro
+
+    # Safety settings: the image holds nothing but the Cornmeal program,
+    # never needs to write outside the folders above, and needs no special
+    # Linux permissions. Leave these as they are.
+    read_only: true
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true

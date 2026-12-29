@@ -1,0 +1,51 @@
+name: Update test
+
+# Installs the app on real Windows, Mac and Linux machines, updates it from
+# Settings' API, and checks that a broken version is undone. Mac and Windows
+# minutes cost more, so it only runs when the code involved changes.
+on:
+  pull_request:
+    paths:
+      - "internal/update/**"
+      - "internal/desktop/**"
+      - "tools/release/**"
+      - "tools/updatetest/**"
+      - "cmd/**"
+      - ".github/workflows/update-test.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: update-test-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  update:
+    name: Update on ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, macos-latest, ubuntu-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+
+      # The app runs as a per-user service, which a build machine doesn't
+      # start by itself.
+      - name: Start per-user services (Linux)
+        if: runner.os == 'Linux'
+        run: |
+          sudo loginctl enable-linger "$USER"
+          echo "XDG_RUNTIME_DIR=/run/user/$(id -u)" >> "$GITHUB_ENV"
+
+      - name: Install, update, and undo a broken update
+        run: go run ./tools/updatetest

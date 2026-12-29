@@ -1,0 +1,535 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="color-scheme" content="light dark">
+  <meta name="theme-color" content="#ff9dbb">
+  <title>Cornmeal</title>
+  <link rel="preload" as="font" type="font/woff2" href="/fonts/luckiest-guy.woff2" crossorigin>
+  <link rel="stylesheet" href="/app.css">
+  <script src="/look.js" defer></script>
+  <script src="/photo.js" defer></script>
+  <script src="/board.js" defer></script>
+  <script src="/grocery.js" defer></script>
+  <script src="/store.js" defer></script>
+  <script src="/send.js" defer></script>
+  <script src="/cook.js" defer></script>
+  <script src="/update.js" defer></script>
+  <script src="/app.js" defer></script>
+</head>
+<body data-field="0">
+  <svg class="icons" aria-hidden="true">
+    <symbol id="icon-book" viewBox="0 0 24 24"><path d="M12 6.5C10 5 7 4.6 3.5 5v13.5c3.5-.4 6.5 0 8.5 1.5 2-1.5 5-1.9 8.5-1.5V5C17 4.6 14 5 12 6.5zM12 6.5V20"/></symbol>
+    <symbol id="icon-plan" viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15.5" rx="3"/><path d="M3.5 10h17M8 2.8v4M16 2.8v4"/></symbol>
+    <symbol id="icon-basket" viewBox="0 0 24 24"><path d="M4 10h16l-1.6 9a2 2 0 0 1-2 1.6H7.6a2 2 0 0 1-2-1.6zM8 10l3-6M16 10l-3-6"/></symbol>
+    <symbol id="icon-pan" viewBox="0 0 24 24"><path d="M3 11h13v3a5 5 0 0 1-5 5H8a5 5 0 0 1-5-5zM16 12.5h5.5M7 7.5c0-1.5 1.5-1.5 1.5-3M11.5 7.5c0-1.5 1.5-1.5 1.5-3"/></symbol>
+    <symbol id="icon-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+    <symbol id="icon-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></symbol>
+    <symbol id="icon-back" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></symbol>
+    <symbol id="icon-next" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></symbol>
+    <symbol id="icon-settings" viewBox="0 0 24 24"><path d="M4 7h9M18 7h2M4 17h2M11 17h9"/><circle cx="15.5" cy="7" r="2.5"/><circle cx="8.5" cy="17" r="2.5"/></symbol>
+    <symbol id="icon-pdf" viewBox="0 0 24 24"><path d="M6 3.5h8l4.5 4.5v12.5H6zM14 3.5V8h4.5"/></symbol>
+    <symbol id="icon-camera" viewBox="0 0 24 24"><path d="M4 8h3.5L9 5.5h6L16.5 8H20v11H4z"/><circle cx="12" cy="13" r="3.5"/></symbol>
+    <symbol id="icon-edit" viewBox="0 0 24 24"><path d="M5 19l1-4L16.5 4.5l3 3L9 18zM14 7l3 3"/></symbol>
+  </svg>
+  <header class="bar">
+    <a class="brand" href="#/">Cornmeal</a>
+    <a id="settings-link" class="bar-link" href="#/settings" aria-label="Settings" hidden><svg class="icon" aria-hidden="true"><use href="#icon-settings"/></svg></a>
+  </header>
+
+  <section id="incoming" class="view incoming" aria-labelledby="incoming-title" hidden>
+    <div class="card store-ack" role="status">
+      <h2 id="incoming-title">🛍️ A store list is waiting</h2>
+      <p id="incoming-text"></p>
+      <p id="incoming-error" class="error" role="alert" hidden>This browser wouldn't save the list. Private browsing or full storage can cause that.</p>
+      <div class="button-row">
+        <button id="incoming-save" type="button" class="button">Save to this phone</button>
+        <button id="incoming-no" type="button" class="button button-quiet">Not this phone</button>
+      </div>
+    </div>
+  </section>
+
+  <main id="loading" class="view">
+    <p class="muted">Loading…</p>
+  </main>
+
+  <main id="setup" class="view" hidden>
+    <img class="art welcome-art" src="/art/pot.webp" alt="">
+    <section class="card">
+      <h1>Welcome to Cornmeal</h1>
+      <p>Let's set up your kitchen. This takes a minute and you only do it once.</p>
+      <form id="setup-form" class="form" novalidate>
+        <label><span>Household name <span class="required">Required</span></span>
+          <input name="household_name" maxlength="60" placeholder="The Smith kitchen" required>
+        </label>
+        <div class="field">
+          <label for="setup-password"><span>Household password <span class="required">Required</span></span></label>
+          <div class="password">
+            <input id="setup-password" name="password" type="password" autocomplete="new-password" autocapitalize="none" spellcheck="false" minlength="10" aria-describedby="setup-password-hint" required>
+            <button type="button" class="eye" data-shows="setup-password" aria-label="Show password" aria-pressed="false">
+              <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+                <path d="M2 12c3-5 6-7 10-7s7 2 10 7c-3 5-6 7-10 7s-7-2-10-7z"/><circle cx="12" cy="12" r="3"/><path class="eye-slash" d="M4 20L20 4"/>
+              </svg>
+            </button>
+          </div>
+          <span id="setup-password-hint" class="hint">At least 10 characters. Everyone in your home uses this one password.</span>
+        </div>
+        <div class="field">
+          <label for="setup-password-again"><span>Type the password again <span class="required">Required</span></span></label>
+          <div class="password">
+            <input id="setup-password-again" type="password" autocomplete="new-password" autocapitalize="none" spellcheck="false" required>
+            <button type="button" class="eye" data-shows="setup-password-again" aria-label="Show password" aria-pressed="false">
+              <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+                <path d="M2 12c3-5 6-7 10-7s7 2 10 7c-3 5-6 7-10 7s-7-2-10-7z"/><circle cx="12" cy="12" r="3"/><path class="eye-slash" d="M4 20L20 4"/>
+              </svg>
+            </button>
+          </div>
+        </div>
+        <div id="setup-recipes" class="field" hidden>
+          <label for="setup-recipes-dir">Recipes folder</label>
+          <div class="field-row">
+            <input id="setup-recipes-dir" name="recipes_dir" autocomplete="off" spellcheck="false" disabled>
+            <button id="setup-browse" type="button" class="button button-quiet" hidden>Browse…</button>
+          </div>
+          <span class="hint">Cornmeal will read the recipe PDFs you drop in this folder. Keep this suggestion, or pick a folder where you already keep recipes. A new folder is created when you finish setup.</span>
+        </div>
+        <label><span>Name this device <span class="required">Required</span></span>
+          <input name="device_name" maxlength="60" required>
+        </label>
+        <p class="error" role="alert" hidden></p>
+        <button type="submit" class="button">Finish setup</button>
+      </form>
+    </section>
+  </main>
+
+  <main id="signin" class="view" hidden>
+    <img class="art welcome-art" src="/art/pot.webp" alt="">
+    <section class="card">
+      <h1>Sign in</h1>
+      <form id="signin-form" class="form" novalidate>
+        <div class="field">
+          <label for="signin-password">Household password</label>
+          <div class="password">
+            <input id="signin-password" name="password" type="password" autocomplete="current-password" autocapitalize="none" spellcheck="false" required>
+            <button type="button" class="eye" data-shows="signin-password" aria-label="Show password" aria-pressed="false">
+              <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+                <path d="M2 12c3-5 6-7 10-7s7 2 10 7c-3 5-6 7-10 7s-7-2-10-7z"/><circle cx="12" cy="12" r="3"/><path class="eye-slash" d="M4 20L20 4"/>
+              </svg>
+            </button>
+          </div>
+        </div>
+        <label>Name this device
+          <input name="device_name" maxlength="60" required>
+          <span class="hint">So you can recognize it in the list of signed-in devices.</span>
+        </label>
+        <p class="error" role="alert" hidden></p>
+        <button type="submit" class="button">Sign in</button>
+      </form>
+    </section>
+  </main>
+
+  <main id="home" class="view" hidden>
+    <section class="hero hero-home" aria-labelledby="tonight-title">
+      <div id="tonight-photo" class="hero-photo"></div>
+      <div id="tonight-art" class="hero-art" hidden><img class="art" src="/art/pot.webp" alt=""></div>
+      <div class="hero-row">
+        <div class="hero-text">
+          <p id="tonight-label">Tonight</p>
+          <h1 id="tonight-title" class="huge"></h1>
+        </div>
+        <button id="tonight-cook" type="button" class="button" hidden>Cook</button>
+        <a id="tonight-plan" class="button button-link" href="#/plan" hidden>Plan it</a>
+      </div>
+    </section>
+    <form id="find-form" class="find" role="search">
+      <label class="visually-hidden" for="find-input">Search recipes</label>
+      <span class="find-box"><svg class="icon" aria-hidden="true"><use href="#icon-search"/></svg><input id="find-input" type="search" placeholder="Search recipes" autocomplete="off" maxlength="200" enterkeyhint="search"></span>
+      <label class="button round upload-button">
+        <input id="upload-input" type="file" accept="application/pdf,.pdf" class="visually-hidden">
+        <svg class="icon" aria-hidden="true"><use href="#icon-plus"/></svg><span class="visually-hidden">Add a recipe PDF</span>
+      </label>
+    </form>
+    <div id="import-progress" class="import-progress" hidden>
+      <p id="import-progress-text"></p>
+      <progress id="import-progress-bar" aria-labelledby="import-progress-text"></progress>
+    </div>
+    <p id="upload-status" class="muted" role="status" hidden></p>
+    <div class="list-head">
+      <h2 id="home-title" class="section-title">Your kitchen</h2>
+      <label class="visually-hidden" for="sort-select">Sort recipes</label>
+      <select id="sort-select">
+        <option value="newest">Newest</option>
+        <option value="rating">Top rated</option>
+        <option value="name">A to Z</option>
+      </select>
+    </div>
+    <p id="recipe-count" class="recipe-count" hidden>
+      <span id="recipe-count-done"></span>
+      <button id="recipe-count-todo" type="button" class="link-button" hidden></button>
+    </p>
+    <p id="recipes-status" class="muted">Loading…</p>
+    <ul id="recipes" class="recipe-bands"></ul>
+    <section id="files-section" hidden>
+      <h2 class="section-title">Recipe files</h2>
+      <p class="muted">PDFs that aren't recipes yet.</p>
+      <ul id="files" class="list"></ul>
+    </section>
+    <section class="adding" aria-labelledby="adding-title">
+      <h2 id="adding-title" class="section-title">Adding recipes</h2>
+      <p>Tap + for a PDF on this device, or drop PDFs into your recipes folder. Import now checks that folder right away.</p>
+      <button id="import-now" type="button" class="button button-quiet">Import now</button>
+      <p class="hint">Printing a recipe from a website? Choose <strong>Save as PDF</strong> as the printer, not Microsoft Print to PDF, so Cornmeal can read the words.</p>
+    </section>
+    <p class="muted footnote">Version <span id="version">…</span></p>
+  </main>
+
+  <main id="recipe" class="view" hidden>
+    <a class="round back-round" href="#/" aria-label="All recipes"><svg class="icon" aria-hidden="true"><use href="#icon-back"/></svg></a>
+    <p id="recipe-status" class="muted" hidden></p>
+    <article id="recipe-body" hidden>
+      <div id="recipe-view">
+        <div class="hero hero-recipe">
+          <button id="edit-open" type="button" class="round" aria-label="Edit recipe"><svg class="icon" aria-hidden="true"><use href="#icon-edit"/></svg></button>
+          <button id="photo-open" type="button" class="photo-open"><svg class="icon" aria-hidden="true"><use href="#icon-camera"/></svg><span id="photo-open-label">Add photo</span></button>
+          <div id="recipe-photo" class="hero-photo"></div>
+          <h1 id="recipe-title" class="huge"></h1>
+          <p id="recipe-original" hidden></p>
+          <div class="hero-row">
+            <p id="recipe-servings"></p>
+            <div id="recipe-stars" class="stars" role="group" aria-label="Your rating"></div>
+          </div>
+          <details id="recipe-ai" class="ai-badge" hidden>
+            <summary>✨ AI helped</summary>
+            <p>An AI helped copy this recipe, so check the amounts before you cook.</p>
+          </details>
+        </div>
+        <div class="sheet">
+        <section id="photo-form" class="photo-form" aria-labelledby="photo-form-title" hidden>
+          <h2 id="photo-form-title" class="section-title">Pick a photo</h2>
+          <div id="photo-choices" class="photo-choices"></div>
+          <p id="photo-status" class="muted" role="status" hidden></p>
+          <div class="button-row">
+            <label class="button upload"><input id="photo-input" type="file" accept="image/*" class="visually-hidden"><svg class="icon" aria-hidden="true"><use href="#icon-camera"/></svg>Take or choose a photo</label>
+            <button id="photo-close" type="button" class="button button-quiet">Close</button>
+          </div>
+        </section>
+        <div id="scale" class="segmented" role="group" aria-label="How much to make">
+          <button type="button" data-scale="0.5" aria-pressed="false">½×</button>
+          <button type="button" data-scale="1" aria-pressed="true">1×</button>
+          <button type="button" data-scale="2" aria-pressed="false">2×</button>
+          <button type="button" data-scale="3" aria-pressed="false">3×</button>
+        </div>
+        <button id="cook-open" type="button" class="button"><svg class="icon" aria-hidden="true"><use href="#icon-pan"/></svg>Start cooking</button>
+        <div class="tiles">
+          <button id="plan-open" type="button" class="tile"><svg class="icon" aria-hidden="true"><use href="#icon-plan"/></svg>Plan it</button>
+          <button id="shop-open" type="button" class="tile"><svg class="icon" aria-hidden="true"><use href="#icon-basket"/></svg>Groceries</button>
+          <a id="recipe-pdf" class="tile" target="_blank" rel="noopener" hidden><svg class="icon" aria-hidden="true"><use href="#icon-pdf"/></svg>Original PDF</a>
+        </div>
+        <form id="plan-form" class="plan-form" hidden>
+          <label for="plan-day">Which day?</label>
+          <div class="button-row">
+            <select id="plan-day"></select>
+            <button type="submit" class="button button-small">Add</button>
+            <button id="plan-cancel" type="button" class="button button-quiet button-small">Cancel</button>
+          </div>
+          <p id="plan-form-status" class="muted" role="status" hidden></p>
+        </form>
+        <h2 class="section-title">Ingredients</h2>
+        <ul id="recipe-ingredients" class="ingredients"></ul>
+        <h2 class="section-title">Steps</h2>
+        <p id="scale-note" class="note" hidden></p>
+        <ol id="recipe-steps" class="steps"></ol>
+        <p id="recipe-source" class="muted source" hidden></p>
+        </div>
+      </div>
+      <form id="edit-form" class="form" novalidate hidden>
+        <h1>Edit recipe</h1>
+        <label>Name
+          <input id="edit-title" name="title" maxlength="200" autocomplete="off" required>
+          <span id="edit-original" class="hint" hidden></span>
+        </label>
+        <button id="edit-reset-title" type="button" class="button button-quiet button-small" hidden>Use the PDF's name</button>
+        <label>Serves
+          <input id="edit-servings" name="servings" maxlength="40" autocomplete="off" placeholder="4">
+        </label>
+        <label>Ingredients
+          <textarea id="edit-ingredients" name="ingredients" rows="8" required></textarea>
+          <span class="hint">One ingredient per line, amount first, like “2 cups flour”. That way scaling and grocery lists work.</span>
+        </label>
+        <label>Steps
+          <textarea id="edit-steps" name="steps" rows="10" required></textarea>
+          <span class="hint">One step per line.</span>
+        </label>
+        <label>Source web address
+          <input id="edit-source" name="source_url" type="url" maxlength="2000" autocomplete="off" placeholder="https://">
+        </label>
+        <p id="edit-error" class="error" role="alert" hidden></p>
+        <div class="button-row sticky-actions">
+          <button type="submit" class="button">Save changes</button>
+          <button id="edit-cancel" type="button" class="button button-quiet">Cancel</button>
+        </div>
+      </form>
+    </article>
+  </main>
+
+  <main id="plan" class="view view-wide" hidden>
+    <nav id="plan-switch" class="segmented page-switch" aria-label="Which plan">
+      <a id="plan-switch-week" href="#/plan">By week</a>
+      <a id="plan-switch-anytime" href="#/plan/anytime"></a>
+    </nav>
+    <div id="prep-head" class="prep-head" hidden>
+      <h1 id="prep-title"></h1>
+      <p class="muted">For batch cooking, no date needed. Set how much to make of each recipe and get one grocery list for all of them.</p>
+    </div>
+    <div id="plan-week-head" class="week-head">
+      <button id="week-prev" type="button" class="round" aria-label="Previous week"><svg class="icon" aria-hidden="true"><use href="#icon-back"/></svg></button>
+      <div class="week-title">
+        <h1 id="week-title">This week</h1>
+        <button id="week-today" type="button" class="link-button" hidden>Back to this week</button>
+      </div>
+      <button id="week-next" type="button" class="round" aria-label="Next week"><svg class="icon" aria-hidden="true"><use href="#icon-next"/></svg></button>
+    </div>
+    <section class="shelf" aria-labelledby="shelf-title">
+      <h2 id="shelf-title" class="visually-hidden">Your recipes</h2>
+      <label class="visually-hidden" for="shelf-find">Find a recipe to add</label>
+      <input id="shelf-find" type="search" placeholder="Find a recipe to add…" autocomplete="off" maxlength="200" enterkeyhint="search">
+      <ul id="shelf" class="shelf-list"></ul>
+      <p id="shelf-hint" class="hint">Hold a recipe and drag it onto a day, or tap it and then tap a day.</p>
+    </section>
+    <p id="plan-status" class="error" role="alert" hidden></p>
+    <section id="anytime" class="day anytime" aria-labelledby="prep-title" hidden></section>
+    <ol id="days" class="days"></ol>
+  </main>
+
+  <main id="shop" class="view" hidden>
+    <div class="hero hero-list">
+    <nav id="shop-switch" class="segmented page-switch" aria-label="Which grocery list">
+      <a id="shop-switch-week" href="#/shop">By week</a>
+      <a id="shop-switch-anytime" href="#/shop/anytime"></a>
+    </nav>
+    <div id="shop-week" class="week-head">
+      <button id="shop-prev" type="button" class="round" aria-label="Previous week"><svg class="icon" aria-hidden="true"><use href="#icon-back"/></svg></button>
+      <div class="week-title">
+        <h1 id="shop-week-title">Groceries</h1>
+        <button id="shop-today" type="button" class="link-button" hidden>Back to this week</button>
+      </div>
+      <button id="shop-next" type="button" class="round" aria-label="Next week"><svg class="icon" aria-hidden="true"><use href="#icon-next"/></svg></button>
+    </div>
+    <div id="shop-one" hidden>
+      <a id="shop-back" class="back-link" href="#/">‹ Back to the recipe</a>
+      <h1 id="shop-title"></h1>
+    </div>
+    <p id="shop-left" class="huge" role="status" hidden></p>
+    <div id="shop-meter" class="meter" aria-hidden="true" hidden><span></span></div>
+    </div>
+    <section id="store-saved" class="note store-saved" aria-label="Saved for the store" hidden>
+      <p id="store-saved-text"></p>
+      <div class="button-row">
+        <a class="button button-small" href="#/store">Open saved list</a>
+        <button id="store-replace" type="button" class="button button-quiet button-small">Replace with this list</button>
+      </div>
+    </section>
+    <p id="shop-for" class="muted"></p>
+    <div class="button-row shop-actions">
+      <button id="shop-share" type="button" class="button button-small">Share list</button>
+      <button id="shop-hide" type="button" class="button button-quiet button-small" aria-pressed="false">Hide ticked</button>
+      <button id="shop-clear" type="button" class="button button-quiet button-small">Untick all</button>
+    </div>
+    <div id="shop-copy" hidden>
+      <p class="muted">Copy this into a message or notes app:</p>
+      <textarea id="shop-copy-text" class="copy-box" rows="8" readonly></textarea>
+    </div>
+    <p id="shop-status" class="muted" role="status" hidden></p>
+    <div id="shop-list"></div>
+    <div id="export-bar" class="export-bar" hidden>
+      <div id="sent" class="store-ack" role="status" hidden>
+        <h2 id="sent-title"></h2>
+        <p id="sent-text"></p>
+        <button id="sent-again" type="button" class="button button-quiet button-small">Changed something? Send it again</button>
+        <button id="sent-ok" type="button" class="button button-small">Got it</button>
+      </div>
+      <div id="export-start">
+        <p class="hint">Check your kitchen and tick what you already have, then:</p>
+        <button id="export-go" type="button" class="button"></button>
+        <button id="export-other" type="button" class="link-button"></button>
+      </div>
+      <div id="export-confirm" hidden>
+        <p id="export-confirm-text"></p>
+        <div class="button-row">
+          <button id="export-replace" type="button" class="button button-small">Replace it</button>
+          <button id="export-keep" type="button" class="button button-quiet button-small">Keep the old one</button>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <main id="store" class="view" hidden>
+    <section id="store-empty" class="card" hidden>
+      <h1>Store mode</h1>
+      <p>There's no list on this device. At home, open Groceries, tick what you already have, and tap “Export to store mode”. If you planned on a computer, send the list from there and save it here.</p>
+    </section>
+    <div id="store-main" hidden>
+      <div class="hero hero-list">
+      <p class="store-badge">Store mode</p>
+      <h1 id="store-title"></h1>
+      <p id="store-count" class="huge" role="status"></p>
+      <div id="store-meter" class="meter" aria-hidden="true"><span></span></div>
+      </div>
+      <section id="store-ack" class="card store-ack" role="status" hidden>
+        <h2 id="store-ack-title"></h2>
+        <p id="store-ack-text"></p>
+        <div class="button-row">
+          <button id="store-ack-ok" type="button" class="button button-small">Got it</button>
+          <button id="store-copy" type="button" class="button button-quiet button-small" hidden>Copy list</button>
+        </div>
+      </section>
+      <div id="store-copy-box" hidden>
+        <p id="store-copy-status" class="muted" role="status"></p>
+        <textarea id="store-copy-text" class="copy-box" rows="8" readonly aria-label="Your list as text"></textarea>
+      </div>
+      <p id="store-error" class="error" role="alert" hidden>This device couldn't save that change. Keep this page open so you don't lose it.</p>
+      <div id="store-items"></div>
+      <form id="store-add" class="find store-add">
+        <label class="visually-hidden" for="store-add-input">Add something to the list</label>
+        <input id="store-add-input" placeholder="Add something…" autocomplete="off" maxlength="200" enterkeyhint="done">
+        <button type="submit" class="button button-quiet">Add</button>
+      </form>
+      <details id="store-home" class="cook-ingredients" hidden>
+        <summary id="store-home-title"></summary>
+        <ul id="store-home-items" class="cook-checks"></ul>
+      </details>
+      <button id="store-finish" type="button" class="button cook-wide">Done shopping</button>
+      <div id="store-finish-confirm" class="note" role="alert" hidden>
+        <p id="store-finish-text"></p>
+        <div class="button-row">
+          <button id="store-finish-yes" type="button" class="button button-small">Finish</button>
+          <button id="store-finish-no" type="button" class="button button-quiet button-small">Keep shopping</button>
+        </div>
+      </div>
+    </div>
+    <a id="store-to-groceries" class="back-link" href="#/shop">‹ Back to Groceries</a>
+    <div id="store-reconnect" hidden>
+      <button id="store-reconnect-go" type="button" class="button button-quiet cook-wide">Back home? Reconnect to your kitchen</button>
+      <p id="store-reconnect-status" class="muted" role="status" hidden></p>
+    </div>
+  </main>
+
+  <main id="cook" class="view" hidden>
+    <section id="cook-start" hidden>
+      <img id="cook-empty-art" class="art empty-art" src="/art/pot.webp" alt="" hidden>
+      <h1>Cooking</h1>
+      <p id="cook-start-text" class="muted"></p>
+      <ul id="cook-today" class="list"></ul>
+      <button id="cook-today-go" type="button" class="button cook-wide" hidden>Start cooking</button>
+    </section>
+    <section id="cook-run" hidden>
+      <ol id="cook-queue" class="cook-queue" aria-label="Recipes to cook"></ol>
+      <div id="cook-bars" class="cook-bars" aria-hidden="true"></div>
+      <div class="cook-head">
+        <div>
+          <p id="cook-count"></p>
+          <h1 id="cook-title"></h1>
+        </div>
+      </div>
+      <details id="cook-ingredients" class="cook-ingredients">
+        <summary>Ingredients</summary>
+        <ul id="cook-ingredient-list" class="cook-checks"></ul>
+      </details>
+      <p id="cook-scale-note" class="note" hidden></p>
+      <div id="cook-step" class="cook-step" aria-live="polite">
+        <p id="cook-step-count"></p>
+        <p id="cook-step-text"></p>
+      </div>
+      <div id="cook-finished" class="cook-step" hidden>
+        <div id="confetti" class="confetti" aria-hidden="true"></div>
+        <p id="cook-finished-text"></p>
+        <div id="finish-photo" class="hero-photo"></div>
+        <label id="finish-upload" class="button upload finish-upload"><input id="finish-photo-input" type="file" accept="image/*" class="visually-hidden"><svg class="icon" aria-hidden="true"><use href="#icon-camera"/></svg><span id="finish-photo-label">Take a photo of it</span></label>
+        <p id="finish-photo-status" class="muted" role="status" hidden></p>
+      </div>
+      <div class="cook-nav">
+        <button id="cook-back" type="button" class="round cook-round" aria-label="Back"><svg class="icon" aria-hidden="true"><use href="#icon-back"/></svg></button>
+        <button id="cook-next" type="button" class="button">Next step</button>
+      </div>
+      <label class="switch-row">
+        <input id="cook-awake" type="checkbox" role="switch">
+        <span>Keep screen awake while cooking</span>
+      </label>
+      <p id="cook-awake-note" class="hint" hidden></p>
+      <button id="cook-stop" type="button" class="button button-quiet button-small cook-stop">Stop cooking</button>
+    </section>
+  </main>
+
+  <main id="settings" class="view" hidden>
+    <h2 class="section-title">Kitchen name</h2>
+    <form id="kitchen-form" class="form inline-form" novalidate>
+      <label>Shown at the top of your recipes
+        <input id="kitchen-input" name="name" maxlength="60" autocomplete="off" required>
+      </label>
+      <p id="kitchen-status" class="muted" role="status" hidden></p>
+      <div class="button-row">
+        <button type="submit" class="button button-small">Save</button>
+      </div>
+    </form>
+    <section id="recipes-folder" hidden>
+      <h2 class="section-title">Recipes folder</h2>
+      <p class="muted">Drop recipe PDFs here, on the computer Cornmeal is installed on:</p>
+      <p id="recipes-folder-path" class="path"></p>
+    </section>
+    <h2 class="section-title">Screen</h2>
+    <fieldset class="choice" id="awake-setting">
+      <legend>Keep this device's screen awake</legend>
+      <label><input type="radio" name="awake" value="cooking"> While cooking</label>
+      <label><input type="radio" name="awake" value="always"> Whenever the app is open</label>
+      <label><input type="radio" name="awake" value="never"> Never</label>
+    </fieldset>
+    <p id="awake-setting-note" class="hint" hidden></p>
+    <h2 class="section-title">Signed-in devices</h2>
+    <p class="muted">Sign out any device you don't recognize or no longer use.</p>
+    <ul id="devices" class="list"></ul>
+    <button id="signout" type="button" class="button button-quiet">Sign out of this device</button>
+    <h2 class="section-title">Backups</h2>
+    <p id="backup-status" class="muted">Checking…</p>
+    <section id="updates">
+    <h2 class="section-title">Updates</h2>
+    <p class="update-now">Version <span id="update-version">…</span></p>
+    <p id="update-status" class="muted" role="status">Checking…</p>
+    <div id="update-container" class="note" hidden>
+      <p><strong>Docker or Podman:</strong> in the folder with compose.yaml, run</p>
+      <p><code>docker compose pull &amp;&amp; docker compose up -d</code></p>
+      <p><strong>Unraid:</strong> Docker tab, Check for Updates, then Apply Update.</p>
+      <p>Your recipes and settings are kept.</p>
+    </div>
+    <div id="update-progress" class="import-progress" hidden>
+      <progress id="update-bar" max="100" aria-label="Update progress"></progress>
+    </div>
+    <div class="button-row update-buttons">
+      <button id="update-install" type="button" class="button button-small" hidden></button>
+      <button id="update-check" type="button" class="button button-quiet button-small" hidden>Check for updates</button>
+    </div>
+    <p><a id="update-link" class="update-link" target="_blank" rel="noopener noreferrer" hidden>What's new</a></p>
+    </section>
+    <h2 class="section-title">About</h2>
+    <ul class="list">
+      <li><a class="row-link" href="#/about">Licenses</a></li>
+    </ul>
+  </main>
+
+  <main id="about" class="view" hidden>
+    <section class="card">
+      <h1>Licenses</h1>
+      <p>Cornmeal is free software under the GNU AGPL, version 3. You can read, change and share its <a href="https://github.com/pianocode470/cornmeal" target="_blank" rel="noopener noreferrer">source code</a>.</p>
+      <p>It is built with the open source software listed below. Thank you to everyone who made it.</p>
+    </section>
+    <p id="licenses-status" class="muted">Loading…</p>
+    <ul id="licenses" class="list"></ul>
+  </main>
+  <nav id="tabs" class="tabs" aria-label="Main" hidden>
+    <a href="#/" data-tab="home"><svg class="icon" aria-hidden="true"><use href="#icon-book"/></svg><span>Recipes</span></a>
+    <a href="#/plan" data-tab="plan"><svg class="icon" aria-hidden="true"><use href="#icon-plan"/></svg><span>Plan</span></a>
+    <a href="#/shop" data-tab="shop"><svg class="icon" aria-hidden="true"><use href="#icon-basket"/></svg><span>Groceries</span></a>
+    <a href="#/cook" data-tab="cook"><svg class="icon" aria-hidden="true"><use href="#icon-pan"/></svg><span>Cook</span></a>
+  </nav>
+</body>
+</html>

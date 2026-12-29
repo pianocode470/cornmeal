@@ -1,0 +1,7 @@
+/cornmeal
+/bin/
+/data/
+/recipes/
+*.test
+*.out
+.env

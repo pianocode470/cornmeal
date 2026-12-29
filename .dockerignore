@@ -1,0 +1,7 @@
+.git
+.github
+*.md
+!DEPENDENCIES.md
+data
+recipes
+compose.yaml
