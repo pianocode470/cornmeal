@@ -324,7 +324,7 @@ The downloads aren't signed yet, so Windows and macOS warn about them the first 
 
 1. Download `Cornmeal-<version>-windows-x64.exe` (or `-windows-arm64.exe` for ARM laptops).
 2. Double-click it. If Windows says "Windows protected your PC", click **More info > Run anyway**.
-3. A message shows the address, and the app opens in your browser on the setup page. There you also choose the recipes folder: keep the suggested `Documents\Cornmeal Recipes`, or click **Browse…** to pick a folder you already keep recipes in.
+3. A message shows the address, and the app opens in your browser on the setup page. There you also choose the recipes folder: keep the suggested `Documents\Recipes`, or click **Browse…** to pick a folder you already keep recipes in.
 4. Windows asks once whether to let Cornmeal through the firewall. Allow it on **private networks** so phones on your Wi-Fi can reach it.
 
 Open it later from the Start menu (**Cornmeal**). Remove it from **Settings > Apps**.
@@ -333,7 +333,7 @@ Open it later from the Start menu (**Cornmeal**). Remove it from **Settings > Ap
 
 1. Download `Cornmeal-<version>-mac.zip` (one download for both Intel and Apple chips) and open it.
 2. Double-click **Cornmeal.app**. The first time, macOS blocks it: open **System Settings > Privacy & Security**, click **Open Anyway**, then open the app again.
-3. It copies itself to the Applications folder in your home folder, shows the address, and opens in your browser on the setup page, where you can keep the suggested `Documents/Cornmeal Recipes` or click **Browse…** to pick another recipes folder.
+3. It copies itself to the Applications folder in your home folder, shows the address, and opens in your browser on the setup page, where you can keep the suggested `Documents/Recipes` or click **Browse…** to pick another recipes folder.
 
 Open it from Applications any time to bring the app up again.
 
@@ -346,7 +346,7 @@ tar xzf Cornmeal-<version>-linux-x64.tar.gz      # or -linux-arm64
 ./cornmeal/cornmeal install
 ```
 
-It copies itself to `~/.local/bin/cornmeal`, starts as a systemd user service, and prints the address. On that computer, the setup page in the app has a **Recipes folder** box; type another folder's full path there to use it instead of `~/Documents/Cornmeal Recipes`. Open the app later with `cornmeal open`.
+It copies itself to `~/.local/bin/cornmeal`, starts as a systemd user service, and prints the address. On that computer, the setup page in the app has a **Recipes folder** box; type another folder's full path there to use it instead of `~/Documents/Recipes`. Open the app later with `cornmeal open`.
 
 To keep it running while you're logged out (a home server, for example), also run `loginctl enable-linger "$USER"`.
 
@@ -354,7 +354,7 @@ To keep it running while you're logged out (a home server, for example), also ru
 
 | | Windows | Mac | Linux |
 | --- | --- | --- | --- |
-| Drop recipe PDFs in (default) | `Documents\Cornmeal Recipes` | `Documents/Cornmeal Recipes` | `~/Documents/Cornmeal Recipes` |
+| Drop recipe PDFs in (default) | `Documents\Recipes` | `Documents/Recipes` | `~/Documents/Recipes` |
 | Database, backups, photos, log, settings | `%LOCALAPPDATA%\Cornmeal` | `~/Library/Application Support/Cornmeal` | `~/.local/share/cornmeal` |
 
 The recipes folder is the one you chose on the setup page; the table shows the suggested one. Installing doesn't create or save a recipes folder: that happens when you finish setup, and **Settings** in the app then shows where it is. Updates keep your choice (it's saved as `recipes_dir` in `settings.json`; edit that and sign out and back in to move it later). The box only appears in a browser on the computer Cornmeal is installed on, not on your phone; finishing setup on a phone uses the suggested folder. On a NAS or Docker there is none: recipes come from the folder you mount at `/recipes`. On Windows, `Documents` is the Documents folder File Explorer shows, which is inside your OneDrive folder if OneDrive backs it up.

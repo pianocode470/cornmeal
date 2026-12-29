@@ -85,7 +85,12 @@ func pathsFor(goos string, getenv func(string) string, home, docs string, exists
 		return Paths{}, fmt.Errorf("installing is not supported on %s yet; run \"cornmeal serve\" instead", goos)
 	}
 	p.Data = filepath.Join(p.Home, "data")
-	p.Recipes = keepOld(docs, "Cornmeal Recipes", "Foods Day Recipes")
+	// Many people already have a folder called Recipes, so here the old one
+	// wins when both exist: an update must not switch folders by itself.
+	p.Recipes = filepath.Join(docs, "Recipes")
+	if old := filepath.Join(docs, "Foods Day Recipes"); exists(old) {
+		p.Recipes = old
+	}
 	return p, nil
 }
 
