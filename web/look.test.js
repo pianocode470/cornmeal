@@ -57,3 +57,15 @@ test("a recipe name on the week plan has the full width of its day on a computer
   assert.match(title, /flex-basis: 100%/); // beside the photo, words broke in the middle
   assert.doesNotMatch(title, /anywhere/);
 });
+
+test("the menu moves to the top bar on a computer, and only there", () => {
+  const css = fs.readFileSync(path.join(dir, "app.css"), "utf8");
+  const phone = css.match(/^\.tabs \{([^}]*)\}/m)[1];
+  assert.match(phone, /bottom: calc/);
+  const computer = css.slice(css.indexOf("@media (min-width: 900px) and (min-height: 500px)")).match(/^ {2}\.tabs \{([^}]*)\}/m)[1];
+  assert.match(computer, /top: /);
+  assert.match(computer, /bottom: auto/);
+  // Between the name and Sign out, so the Tab key goes through the bar in the order it shows.
+  const bar = fs.readFileSync(path.join(dir, "index.html"), "utf8").match(/<header class="bar">[\s\S]*?<\/header>/)[0];
+  assert.ok(bar.indexOf('class="brand"') < bar.indexOf('id="tabs"') && bar.indexOf('id="tabs"') < bar.indexOf('id="signout-top"'));
+});

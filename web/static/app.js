@@ -19,6 +19,7 @@ function show(id) {
   drawIncoming();
   drawUpdateNotice();
   document.getElementById("settings-link").hidden = !state.signed_in;
+  document.getElementById("signout-top").hidden = !state.signed_in;
   // The tab bar shows where you are; a recipe belongs to the Recipes tab.
   const tabs = document.getElementById("tabs");
   tabs.hidden = !state.signed_in || state.setup_needed;
@@ -867,13 +868,6 @@ async function loadLicenses() {
     status.textContent = "Could not load the licenses list.";
   }
 }
-
-document.getElementById("signout").addEventListener("click", async () => {
-  try { await api("POST", "/api/signout"); } catch { /* signed out anyway */ }
-  finishStore(); // the list on this device goes too
-  location.hash = "#/";
-  await refreshSession();
-});
 
 document.getElementById("upload-input").addEventListener("change", (e) => {
   const file = e.target.files[0];

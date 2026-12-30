@@ -405,7 +405,7 @@ You can choose a new one without losing anything: recipes, plans, lists and phot
 
 **Windows and Mac**
 
-1. On the computer Cornmeal is installed on, open **Cornmeal** from the Start menu or Applications. If it's signed in there, sign out in **Settings**.
+1. On the computer Cornmeal is installed on, open **Cornmeal** from the Start menu or Applications. If it's signed in there, press **Sign out** at the top, next to Settings.
 2. On the sign-in page, press **Forgot the password?**, then **Show me a code**. A small window shows the code.
 3. Type the code and your new password.
 
