@@ -430,7 +430,7 @@ Anyone who can use the computer's own account, or open a terminal on the NAS, ca
 
 ## Adding recipes
 
-Drop recipe PDFs into the recipes folder, or tap the **+** button next to the search box in the app, which saves a copy into that folder. The folder is checked every 30 seconds; tap **Import now** to check it right away. A progress bar shows what is being imported, and the top of the recipe list says how many recipes are in and how many PDFs need your attention. Only PDFs are imported; anything else in the folder is ignored. Cornmeal only reads the files there. It never changes, moves or deletes them.
+Drop recipe PDFs into the recipes folder, or pick one or more in the app with **Browse…** at the bottom of the Recipes screen (or the **+** button next to the search box), which saves a copy of each into that folder and leaves the originals where they are. The folder is checked every 30 seconds; tap **Import now** to check it right away. A progress bar shows what is being imported, and the top of the recipe list says how many recipes are in and how many PDFs need your attention. Only PDFs are imported; anything else in the folder is ignored. Cornmeal only reads the files there. It never changes, moves or deletes them.
 
 ### Changing the recipes folder
 

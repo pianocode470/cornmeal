@@ -56,6 +56,26 @@ func TestUploadNeverOverwrites(t *testing.T) {
 	}
 }
 
+func TestUploadOfAFileAlreadyInTheFolderMakesNoCopy(t *testing.T) {
+	f := newFixture(t)
+	data := pdf(pages(1))
+	f.drop("Soup.pdf", data)
+	res, err := f.w.Upload(context.Background(), f.hh, "Soup.pdf", data)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if res.SavedAs != "Soup.pdf" {
+		t.Fatalf("saved as %q", res.SavedAs)
+	}
+	f.settle()
+	if n := len(f.files()); n != 1 {
+		t.Fatalf("imported %d times", n)
+	}
+	if _, err := os.Stat(filepath.Join(f.recipes, "Soup (2).pdf")); err == nil {
+		t.Fatal("a second copy was saved")
+	}
+}
+
 func TestUploadRejectsBadFilesWithoutSaving(t *testing.T) {
 	f := newFixture(t)
 	for _, data := range [][]byte{

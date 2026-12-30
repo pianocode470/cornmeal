@@ -1,6 +1,7 @@
 package importer
 
 import (
+	"bytes"
 	"context"
 	"errors"
 	"fmt"
@@ -87,6 +88,11 @@ func (w *Watcher) saveToFolder(name string, data []byte) (string, error) {
 		path := filepath.Join(w.Dir, candidate)
 		f, err := os.OpenFile(path, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0o644)
 		if errors.Is(err, os.ErrExist) {
+			// The person picked a PDF that is already in the folder but not
+			// imported yet: use it instead of saving a second copy.
+			if sameFile(path, data) {
+				return candidate, nil
+			}
 			continue
 		}
 		if err != nil {
@@ -101,6 +107,16 @@ func (w *Watcher) saveToFolder(name string, data []byte) (string, error) {
 		return candidate, nil
 	}
 	return "", errors.New("too many files with the same name")
+}
+
+// sameFile reports whether the file at path holds exactly data.
+func sameFile(path string, data []byte) bool {
+	info, err := os.Stat(path)
+	if err != nil || !info.Mode().IsRegular() || info.Size() != int64(len(data)) {
+		return false
+	}
+	b, err := os.ReadFile(path)
+	return err == nil && bytes.Equal(b, data)
 }
 
 // cleanName turns a name from the browser into a safe, plain file name:
