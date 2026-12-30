@@ -15,7 +15,7 @@ import (
 // photoFinderVersion goes up whenever pdftext gets better at picking the
 // photo of the finished dish, so PDFs are looked at again. Photos a person
 // picked are never changed.
-const photoFinderVersion = 1
+const photoFinderVersion = 2 // 2: a lone smaller photo on the first page
 
 // findPhotos looks for a photo of the dish in the app's copy of each PDF it
 // has not looked at yet. Nothing here uses AI.

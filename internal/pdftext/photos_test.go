@@ -80,7 +80,12 @@ func TestBest(t *testing.T) {
 		want int
 	}{
 		{"none", nil, -1},
-		{"only small ones", []Photo{at(0, 0, 500, 100, 100)}, -1},
+		// A recipe card printed by Chrome: a 400 pixel photo drawn 112.5
+		// points wide at the top right, by the title.
+		{"one small one by the title", []Photo{at(0, 429.75, 515.25, 112.5, 112.5)}, 0},
+		{"only small ones", []Photo{at(0, 0, 500, 100, 100), at(0, 300, 500, 100, 100)}, -1},
+		{"one small one on the second page", []Photo{at(1, 0, 500, 100, 100)}, -1},
+		{"one small one, a large one next page", []Photo{at(0, 0, 500, 100, 100), at(1, 0, 450, 300, 220)}, 0},
 		{"one large", []Photo{at(0, 0, 500, 100, 100), at(0, 0, 100, 400, 300)}, 1},
 		{"same size, one by the title", []Photo{at(0, 0, 450, 300, 220), at(0, 0, 50, 300, 220)}, 0},
 		{"same size, side by side", []Photo{at(0, 0, 450, 280, 220), at(0, 300, 450, 280, 220)}, -1},

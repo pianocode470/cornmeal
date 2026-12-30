@@ -130,17 +130,27 @@ func FindPhotos(data []byte) (out Photos, err error) {
 
 // best picks the photo of the finished dish: the one large photo on the first
 // page, or on the second when the first has none. When two are about as large,
-// the one right by the title wins. Otherwise nothing does: a wrong photo is
-// worse than none.
+// the one right by the title wins. A first page with no large photo but just
+// one smaller one, such as the thumbnail by the title on a recipe card, gives
+// that one. Otherwise nothing does: a wrong photo is worse than none.
 func best(list []Photo, pageW, pageH, titleY float64, hasTitle bool) int {
 	for page := range 2 {
-		var big []int
+		var big, all []int
 		for i, p := range list {
-			if p.Page == page && p.x1-p.x0 >= 0.25*pageW {
+			if p.Page != page {
+				continue
+			}
+			all = append(all, i)
+			if p.x1-p.x0 >= 0.25*pageW {
 				big = append(big, i)
 			}
 		}
 		if len(big) == 0 {
+			// Everything in list already passed the size checks for logos
+			// and icons in placed, so a lone photo here is the dish.
+			if page == 0 && len(all) == 1 {
+				return all[0]
+			}
 			continue
 		}
 		slices.SortStableFunc(big, func(a, b int) int { return cmp.Compare(list[b].area(), list[a].area()) })

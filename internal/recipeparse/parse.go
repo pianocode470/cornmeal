@@ -47,7 +47,18 @@ var (
 	ingredientsHeading = regexp.MustCompile(`(?i)^(ingredients?|what you('| wi)ll need|you will need)\s*:?$`)
 	stepsHeading       = regexp.MustCompile(`(?i)^(instructions?|directions?|method|preparation|steps|how to make( it)?)\s*:?$`)
 	// Headings that end the recipe body: notes, nutrition, comments.
-	endHeading = regexp.MustCompile(`(?i)^((?:recipe |cook's |cook’s |chef's |chef’s )?(?:notes?|tips?)|nutrition(al)?( facts| info| information)?|equipment|storage|video|more videos|comments?|reviews?)\s*:?$`)
+	endHeading = regexp.MustCompile(`(?i)^((?:recipe |cook's |cook’s |chef's |chef’s )?(?:notes?|tips?)|nutrition(al)?( facts| info| information)?|equipment|storage|video|more videos|comments?|reviews?|related (?:articles|recipes|posts)|you (?:may|might) also like|more recipes|email (?:me )?this recipe!?)\s*:?$`)
+	// Lines a whole web page has right after the steps: where the recipe
+	// first ran, how the site works out costs, the rules for reviews.
+	endLine = regexp.MustCompile(`(?i)^(?:originally appeared in\b|see how we calculate\b|check out our community guidelines\b)`)
+
+	// The ½× 1× 2× buttons above an ingredient list: "1/2X1X2X", "0.5X 1X 2X?".
+	scaleButtons = regexp.MustCompile(`(?:^|\s)(?:\d+(?:[./]\d+)?X ?){2,}\??(?:\s|$)`)
+	// "Original recipe (1X) yields 6 servings", under those buttons.
+	yieldsLine = regexp.MustCompile(`(?i)^original recipe \(\d+(?:[./]\d+)?x\) yields\b`)
+	// What a site says each ingredient costs: "($0.02)", "(melted, $0.22)".
+	priceAlone = regexp.MustCompile(`\s*\(\$\d+(?:\.\d{2})?\**\)`)
+	priceAfter = regexp.MustCompile(`,?\s*\$\d+(?:\.\d{2})?\**\)`)
 
 	// The small print under a recipe: who wrote it, the copyright, and the
 	// address of the page it came from.
@@ -88,19 +99,36 @@ type Hints struct {
 func Parse(lines []string, hints Hints) (Recipe, error) {
 	clean := make([]string, 0, len(lines))
 	for _, l := range lines {
-		l = tidy(l)
+		l = tidy(scaleButtons.ReplaceAllString(l, " "))
 		if l != "" && !reviewCount.MatchString(l) {
 			clean = append(clean, l)
 		}
 	}
 
-	ing, steps := -1, -1
+	// A whole web page can say "Ingredients" more than once: in the story
+	// above the recipe and on the recipe card. The heading with the most
+	// amounts under it, before its steps start, is the recipe's.
+	ing, steps, most := -1, -1, -1
 	for i, l := range clean {
-		switch {
-		case ing < 0 && ingredientsHeading.MatchString(l):
-			ing = i
-		case ing >= 0 && steps < 0 && stepsHeading.MatchString(l):
-			steps = i
+		if !ingredientsHeading.MatchString(l) {
+			continue
+		}
+		j := slices.IndexFunc(clean[i+1:], stepsHeading.MatchString)
+		if j < 0 {
+			continue
+		}
+		j += i + 1
+		if slices.ContainsFunc(clean[i+1:j], ingredientsHeading.MatchString) {
+			continue // another list starts before these steps
+		}
+		n := 0
+		for _, x := range clean[i+1 : j] {
+			if amountStart.MatchString(bulletRe.ReplaceAllString(x, "")) {
+				n++
+			}
+		}
+		if n > most {
+			ing, steps, most = i, j, n
 		}
 	}
 	if ing < 0 || steps < 0 {
@@ -108,10 +136,20 @@ func Parse(lines []string, hints Hints) (Recipe, error) {
 	}
 
 	var r Recipe
-	r.Ingredients = ingredients(clean[ing+1 : steps])
+	// On a whole web page a video or a box of tools can sit between the
+	// ingredients and the steps.
+	ingEnd := steps
+	for i := ing + 1; i < steps; i++ {
+		if endHeading.MatchString(clean[i]) {
+			ingEnd = i
+			break
+		}
+	}
+	var yields []string
+	r.Ingredients, yields = ingredients(clean[ing+1 : ingEnd])
 	end := len(clean)
 	for i := steps + 1; i < len(clean); i++ {
-		if endHeading.MatchString(clean[i]) || footerLine.MatchString(clean[i]) || ingredientsHeading.MatchString(clean[i]) {
+		if endHeading.MatchString(clean[i]) || endLine.MatchString(clean[i]) || footerLine.MatchString(clean[i]) || ingredientsHeading.MatchString(clean[i]) {
 			end = i
 			break
 		}
@@ -149,6 +187,12 @@ func Parse(lines []string, hints Hints) (Recipe, error) {
 	if r.Title == "" {
 		return Recipe{}, ErrNotFound
 	}
+	r.Title = unshout(r.Title)
+	for _, l := range yields {
+		if m := servingsRe.FindStringSubmatch(l); r.Servings == "" && m != nil {
+			r.Servings = strings.Join(strings.Fields(m[1]), " ")
+		}
+	}
 	r.SourceURL = strings.TrimRight(r.SourceURL, ".,;)")
 	// A site's print page often names the recipe's real page at the bottom.
 	// That one is better to go back to than the print page.
@@ -161,7 +205,8 @@ func Parse(lines []string, hints Hints) (Recipe, error) {
 	return r, nil
 }
 
-// ingredients reads one ingredient per line, joining lines that wrapped.
+// ingredients reads one ingredient per line, joining lines that wrapped. It
+// also returns the "Original recipe (1X) yields 6 servings" lines it left out.
 //
 // In a bulleted list, a line without a bullet continues the one before it,
 // unless it looks like a group label. Without bullets, a line continues the
@@ -169,14 +214,20 @@ func Parse(lines []string, hints Hints) (Recipe, error) {
 // ("1½ lb boneless" + "chicken thighs, cut"), or when the line before ends
 // mid-word with a hyphen. "Salt, to taste" starts a new ingredient even with
 // no amount.
-func ingredients(lines []string) []string {
-	list := slices.ContainsFunc(lines, bulletRe.MatchString)
-	var out []string
+func ingredients(lines []string) (out, yields []string) {
+	// A bullet with nothing after it doesn't make the lines a list.
+	list := slices.ContainsFunc(lines, func(l string) bool {
+		return bulletRe.MatchString(l) && bulletRe.ReplaceAllString(l, "") != ""
+	})
 	for i, l := range lines {
 		bulleted := bulletRe.MatchString(l)
 		l = bulletRe.ReplaceAllString(l, "")
-		if l == "" {
+		if yieldsLine.MatchString(l) {
+			yields = append(yields, l)
 			continue
+		}
+		if !strings.ContainsFunc(l, func(r rune) bool { return unicode.IsLetter(r) || unicode.IsDigit(r) }) {
+			continue // a stray bullet or mark
 		}
 		continues := false
 		if len(out) > 0 && !bulleted && !isSubheading(l) && !isSubheading(out[len(out)-1]) {
@@ -199,16 +250,47 @@ func ingredients(lines []string) []string {
 		}
 		out = append(out, truncate(l, maxLine))
 	}
+	// A label with nothing after it is a button, such as "ADD TO FAVORITES",
+	// unless the whole list is in capitals.
+	mixed := slices.ContainsFunc(out, func(l string) bool { return strings.ContainsFunc(l, unicode.IsLower) })
+	for mixed && len(out) > 0 && shouting(out[len(out)-1]) {
+		out = out[:len(out)-1]
+	}
 	for i := range out {
 		out[i] = tidyIngredient(out[i])
 	}
-	return out
+	return out, yields
+}
+
+// shouting reports a line in capitals with no amount.
+func shouting(l string) bool {
+	return !strings.ContainsFunc(l, func(r rune) bool { return unicode.IsLower(r) || unicode.IsDigit(r) })
+}
+
+// unshout turns a title set in capitals, "SLIDERS", into "Sliders".
+func unshout(t string) string {
+	if !shouting(t) {
+		return t
+	}
+	words := strings.Fields(strings.ToLower(t))
+	for i, w := range words {
+		switch w {
+		case "a", "an", "and", "as", "at", "but", "by", "for", "from", "in", "of", "on", "or", "the", "to", "with":
+			if i > 0 {
+				continue
+			}
+		}
+		r, n := utf8.DecodeRuneInString(w)
+		words[i] = string(unicode.ToUpper(r)) + w[n:]
+	}
+	return strings.Join(words, " ")
 }
 
 // tidyIngredient sets off a second amount with a comma. Sites print it in
 // gray after the name, "10.5 oz whole milk 298 grams or 1 1/4 cups", which
 // runs together as plain text. It also drops footnote stars ("yeast**").
 func tidyIngredient(l string) string {
+	l = priceAfter.ReplaceAllString(priceAlone.ReplaceAllString(l, ""), ")")
 	l = footnoteStars.ReplaceAllString(l, "$1")
 	// A site's own arithmetic can leak out, as in "1.6599999666214 cups".
 	if m := longDecimal.FindStringSubmatch(l); m != nil {

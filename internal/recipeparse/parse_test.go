@@ -274,3 +274,134 @@ func TestSecondAmounts(t *testing.T) {
 		}
 	}
 }
+
+// Whole web pages saved with Ctrl+P instead of the site's Print button, laid
+// out like three popular recipe sites, with recipes made up for the tests.
+func TestWholeWebPages(t *testing.T) {
+	for _, tc := range []struct {
+		name, text string
+		want       Recipe
+	}{{
+		// ½× 1× 2× buttons, "Original recipe (1X) yields", a stray bullet, a
+		// sub-recipe named without an amount, and reviews after the steps.
+		name: "magazine",
+		text: `
+Garlic Butter Sliders
+Active Time: Total Time: Servings:
+g
+10 mins 35 mins 6
+Ingredients
+1/2X1X2X
+Original recipe (1X) yields 6 servings
+1 (12-ounce) package slider rolls
+6 tablespoons butter, softened
+•
+1/8 teaspoon black pepper
+Caramelized Onions
+Directions
+Step 1
+Preheat oven to 350°F.
+Step 2
+Spread the butter over the rolls and bake 20 minutes.
+Originally appeared in Sample Magazine, May 2024
+Cook this recipe and more in the Sample app. Get the App
+Reviews (2)
+Check out our Community Guidelines about reviews.
+So good!`,
+		want: Recipe{
+			Title: "Garlic Butter Sliders", Servings: "6",
+			Ingredients: []string{"1 (12-ounce) package slider rolls", "6 tablespoons butter, softened", "1/8 teaspoon black pepper", "Caramelized Onions"},
+			Steps:       []string{"Preheat oven to 350°F.", "Spread the butter over the rolls and bake 20 minutes."},
+		},
+	}, {
+		// A title in capitals, prices after each ingredient, buttons and a
+		// video between the list and the steps, and an email box after them.
+		name: "budget",
+		text: `
+BEEF SLIDERS
+PREP 10 mins COOK 25 mins SERVINGS 6
+INGREDIENTS
+nonstick cooking spray ($0.01)
+12 slider rolls ($2.68)
+½ onion (minced, (about ½ cup, 120g) $0.20)
+½ tsp black pepper (freshly cracked, $0.08)
+2 Tbsp mayonnaise (40g, $0.14*)
+ADD TO GOOGLE FAVORITES
+VIDEO
+Watch how we make them.
+INSTRUCTIONS
+1 Gather the ingredients and preheat the oven to 350°F.
+2 Bake for 12-15 minutes, until golden brown.
+See how we calculate recipe costs here.
+EMAIL ME THIS RECIPE
+Get this sent to your inbox!
+NOTES
+Use any cheese.`,
+		want: Recipe{
+			Title: "Beef Sliders", Servings: "6",
+			Ingredients: []string{"nonstick cooking spray", "12 slider rolls", "½ onion (minced, (about ½ cup, 120g))",
+				"½ tsp black pepper (freshly cracked)", "2 Tbsp mayonnaise (40g)"},
+			Steps: []string{"Gather the ingredients and preheat the oven to 350°F.", "Bake for 12-15 minutes, until golden brown."},
+		},
+	}, {
+		// The story above the recipe has its own ingredient notes, and the
+		// buttons share a line with the card's "Ingredients" heading.
+		name: "blog",
+		text: `
+Veggie Egg Bites
+Ingredients for Egg Bites:
+Eggs – large eggs
+Veggies – whatever is in the fridge.
+How to make Egg Bites:
+Mix: Whisk everything together.
+Email This Recipe!
+Equipment
+Muffin Pan
+Ingredients 0.5X1X2X?
+12 large eggs
+1 cup cottage cheese
+Instructions
+1. Preheat oven to 325 degrees F.
+2. Bake for 23-28 minutes, until set.
+Notes
+Use a metal pan.`,
+		want: Recipe{
+			Title:       "Veggie Egg Bites",
+			Ingredients: []string{"12 large eggs", "1 cup cottage cheese"},
+			Steps:       []string{"Preheat oven to 325 degrees F.", "Bake for 23-28 minutes, until set."},
+		},
+	}} {
+		if got := parse(t, tc.text); !reflect.DeepEqual(got, tc.want) {
+			t.Errorf("%s:\ngot  %#v\nwant %#v", tc.name, got, tc.want)
+		}
+	}
+}
+
+func TestStoryIngredientsAboveTheCard(t *testing.T) {
+	r := parse(t, `
+Tomato Soup
+Ingredients
+Tomatoes – ripe ones are best.
+Instructions
+Roast them first for more flavor.
+Tomato Soup
+Ingredients
+2 lb tomatoes
+1 onion
+Instructions
+1. Roast the tomatoes and onion.
+2. Blend.`)
+	if want := []string{"2 lb tomatoes", "1 onion"}; !reflect.DeepEqual(r.Ingredients, want) {
+		t.Fatalf("ingredients %q", r.Ingredients)
+	}
+	if want := []string{"Roast the tomatoes and onion.", "Blend."}; !reflect.DeepEqual(r.Steps, want) {
+		t.Fatalf("steps %q", r.Steps)
+	}
+}
+
+func TestCapitalListKeepsItsLastLine(t *testing.T) {
+	r := parse(t, "Stew\nIngredients\n2 CUPS BEANS\nSALT AND PEPPER\nMethod\nCook it.")
+	if want := []string{"2 CUPS BEANS", "SALT AND PEPPER"}; !reflect.DeepEqual(r.Ingredients, want) {
+		t.Fatalf("got %q", r.Ingredients)
+	}
+}
