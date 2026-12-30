@@ -13,6 +13,7 @@ import (
 	"path/filepath"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"github.com/pianocode470/cornmeal/internal/photos"
@@ -53,6 +54,9 @@ type Watcher struct {
 	scanNow      chan struct{}
 	scanWakeOnce sync.Once
 
+	// next is a folder chosen while running, which the next import moves to.
+	next atomic.Pointer[string]
+
 	// mu serializes imports, so a browser upload and a folder scan never
 	// read or save the same file at once.
 	mu sync.Mutex
@@ -70,14 +74,23 @@ type fileState struct {
 	done    bool
 }
 
-// SetDir moves the watcher to another recipes folder, as when first-time
-// setup picks one. Files already imported stay imported: fingerprints,
-// not paths, decide what is new.
+// errMoved stops a scan because another recipes folder was chosen.
+var errMoved = errors.New("the recipes folder was changed")
+
+// SetDir moves the watcher to another recipes folder, chosen during setup or
+// in Settings. Files already imported stay imported: fingerprints, not
+// paths, decide what is new. It returns at once; a scan under way stops
+// after the file it is on and starts over in the new folder.
 func (w *Watcher) SetDir(dir string) {
-	w.mu.Lock()
-	defer w.mu.Unlock()
-	w.Dir = dir
-	w.seen = nil
+	w.next.Store(&dir)
+}
+
+// move switches to the folder SetDir chose, if any. The caller holds w.mu.
+func (w *Watcher) move() {
+	if dir := w.next.Swap(nil); dir != nil {
+		w.Dir = *dir
+		w.seen = nil
+	}
 }
 
 // Run scans until ctx ends: on a timer, and whenever ImportNow asks.
@@ -126,8 +139,20 @@ type foundFile struct {
 // scan is Scan, and also returns how many files are not settled yet. quick
 // is set for Import now, whose two passes are only moments apart.
 func (w *Watcher) scan(ctx context.Context, quick bool) (unsettled int, err error) {
+	for {
+		unsettled, err = w.scanFolder(ctx, quick)
+		if !errors.Is(err, errMoved) {
+			return unsettled, err
+		}
+	}
+}
+
+// scanFolder is one pass over one folder. It returns errMoved if another
+// folder was chosen meanwhile.
+func (w *Watcher) scanFolder(ctx context.Context, quick bool) (unsettled int, err error) {
 	w.mu.Lock()
 	defer w.mu.Unlock()
+	w.move()
 	household, ok, err := w.Household(ctx)
 	if err != nil || !ok {
 		return 0, err
@@ -148,6 +173,9 @@ func (w *Watcher) scan(ctx context.Context, quick bool) (unsettled int, err erro
 		}
 		if ctx.Err() != nil {
 			return ctx.Err()
+		}
+		if w.next.Load() != nil {
+			return errMoved
 		}
 		if path != w.Dir && skipName(d.Name()) {
 			if d.IsDir() {
@@ -195,6 +223,11 @@ func (w *Watcher) scan(ctx context.Context, quick bool) (unsettled int, err erro
 	for _, f := range found {
 		if ctx.Err() != nil {
 			return unsettled, ctx.Err()
+		}
+		if w.next.Load() != nil {
+			// The files left over aren't coming, so stop counting them.
+			w.track.update(func(p *Progress) { p.Total = p.Done })
+			return 0, errMoved
 		}
 		w.track.update(func(p *Progress) { p.File = w.rel(f.path) })
 		err := w.importFile(ctx, household, f.path, f.state.size, quick)

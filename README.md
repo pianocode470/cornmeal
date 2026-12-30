@@ -13,7 +13,7 @@ This is an early build: an app that runs as one small container on a NAS, with f
 
 Then open `http://<address>:8080` right away and choose your household password, before the server can be reached from the internet ([First-time setup](INSTALL.md#first-time-setup)). The guide also has the [Unraid template](INSTALL.md#unraid) ready to paste, a fully commented compose file, [photos and scans](INSTALL.md#photos-scans-and-paper-recipes), HTTPS, updates, backups and every setting.
 
-New versions show up in the app under **Settings > Updates**. On a computer one press installs them; in a container the app says how ([Updating](INSTALL.md#updating)).
+Cornmeal looks for new versions by itself and shows a notice at the top of the app; they're installed under **Settings > Updates**. On a computer one press installs them; in a container the app says how ([Updating](INSTALL.md#updating)).
 
 ## Develop
 

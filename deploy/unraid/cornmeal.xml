@@ -23,5 +23,5 @@
   <Config Name="Time zone" Target="TZ" Default="America/Chicago" Mode="" Description="Your time zone, so the nightly backup runs at your local time." Type="Variable" Display="always" Required="false" Mask="false">America/Chicago</Config>
   <Config Name="Backup hour" Target="CORNMEAL_BACKUP_HOUR" Default="3" Mode="" Description="Hour (0-23) of the nightly backup." Type="Variable" Display="advanced" Required="false" Mask="false">3</Config>
   <Config Name="Reached over HTTPS" Target="CORNMEAL_HTTPS" Default="false" Mode="" Description="Set to true if you open the app through HTTPS (reverse proxy or Tailscale)." Type="Variable" Display="advanced" Required="false" Mask="false">false</Config>
-  <Config Name="Check for updates" Target="CORNMEAL_UPDATE_CHECK" Default="true" Mode="" Description="The app asks GitHub a few times a day whether a new version is out and says so in Settings. Set to false to turn that off." Type="Variable" Display="advanced" Required="false" Mask="false">true</Config>
+  <Config Name="Check for updates" Target="CORNMEAL_UPDATE_CHECK" Default="true" Mode="" Description="The app asks GitHub about once an hour whether a new version is out and says so at the top of the app. Set to false to turn that off." Type="Variable" Display="advanced" Required="false" Mask="false">true</Config>
 </Container>

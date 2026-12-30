@@ -17,6 +17,7 @@ function show(id) {
   if (id !== "recipe" && id !== "cook") setField({ home: tonightField, shop: "list", store: "list" }[id] || "plain");
   updateWakeLock();
   drawIncoming();
+  drawUpdateNotice();
   document.getElementById("settings-link").hidden = !state.signed_in;
   // The tab bar shows where you are; a recipe belongs to the Recipes tab.
   const tabs = document.getElementById("tabs");
@@ -53,13 +54,13 @@ function route() {
   if (path === "/settings") {
     document.getElementById("kitchen-input").value = state.household_name || "";
     document.getElementById("kitchen-status").hidden = true;
-    loadDevices();
-    loadBackups();
-    loadUpdate();
+    const loaded = Promise.allSettled([loadDevices(), loadBackups(), loadUpdate()]);
     showAwakeSetting();
     document.getElementById("recipes-folder").hidden = !state.recipes_dir;
     document.getElementById("recipes-folder-path").textContent = state.recipes_dir || "";
-    return show("settings");
+    show("settings");
+    loaded.then(jumpToUpdates); // once nothing above it grows any more
+    return;
   }
   if (path === "/plan" || path === "/plan/anytime") {
     openPlan(path === "/plan/anytime");
@@ -138,7 +139,7 @@ async function refreshSession() {
   reachable = true;
   showRecipesFolder();
   route();
-  if (state.signed_in) loadUpdate(); // a dot on Settings when one is ready
+  if (state.signed_in) loadUpdate(); // a notice when one is ready
   checkIncoming();
 }
 
@@ -162,6 +163,7 @@ function showRecipesFolder() {
   input.disabled = !has; // a disabled field isn't sent
   if (has && !input.value) input.value = state.recipes_dir;
   document.getElementById("setup-browse").hidden = !(has && state.recipes_browse);
+  drawFolder(state);
 }
 
 // The Browse button opens the computer's own folder window. The server

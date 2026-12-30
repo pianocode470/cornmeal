@@ -54,6 +54,8 @@ var (
 
 	// The ½× 1× 2× buttons above an ingredient list: "1/2X1X2X", "0.5X 1X 2X?".
 	scaleButtons = regexp.MustCompile(`(?:^|\s)(?:\d+(?:[./]\d+)?X ?){2,}\??(?:\s|$)`)
+	// What is left of them after a heading when the rest were read apart.
+	headingButtons = regexp.MustCompile(`(?:\s+(?:\d+(?:[./]\d+)?X|\?))+$`)
 	// "Original recipe (1X) yields 6 servings", under those buttons.
 	yieldsLine = regexp.MustCompile(`(?i)^original recipe \(\d+(?:[./]\d+)?x\) yields\b`)
 	// What a site says each ingredient costs: "($0.02)", "(melted, $0.22)".
@@ -100,6 +102,9 @@ func Parse(lines []string, hints Hints) (Recipe, error) {
 	clean := make([]string, 0, len(lines))
 	for _, l := range lines {
 		l = tidy(scaleButtons.ReplaceAllString(l, " "))
+		if m := headingButtons.FindStringIndex(l); m != nil && ingredientsHeading.MatchString(l[:m[0]]) {
+			l = l[:m[0]]
+		}
 		if l != "" && !reviewCount.MatchString(l) {
 			clean = append(clean, l)
 		}

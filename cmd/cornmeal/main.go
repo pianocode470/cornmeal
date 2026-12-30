@@ -136,6 +136,7 @@ func newUpdates(cfg server.Config, installed *desktop.Paths, backups *backup.Man
 		Current:   version,
 		Source:    update.NewSource(updateSource, updateKey),
 		Container: cfg.Container,
+		Auto:      cfg.UpdateCheck,
 		Log:       log,
 		Backup: func(ctx context.Context) error {
 			_, err := backups.Run(ctx)
@@ -182,7 +183,7 @@ func serveDesktop(stderr io.Writer) int {
 }
 
 // serve runs the server in the foreground. installed is set for a computer
-// install, whose recipes folder can be chosen during setup.
+// install, whose recipes folder can be chosen in the app.
 func serve(stdout io.Writer, installed *desktop.Paths) int {
 	log := slog.New(slog.NewJSONHandler(stdout, nil))
 	cfg := server.ConfigFromEnv()
@@ -227,7 +228,7 @@ func serve(stdout io.Writer, installed *desktop.Paths) int {
 		Log:       log,
 		Household: store.OnlyHousehold,
 	}
-	// A computer install lets first-time setup choose the recipes folder.
+	// A computer install lets setup and Settings choose the recipes folder.
 	var recipesFolder server.RecipesFolder
 	if installed != nil {
 		p := *installed
@@ -278,9 +279,7 @@ func serve(stdout io.Writer, installed *desktop.Paths) int {
 		log.Info("watching the recipes folder", "dir", cfg.RecipesDir, "every_seconds", int(cfg.ScanInterval.Seconds()))
 	}
 	go watcher.Run(ctx)
-	if cfg.UpdateCheck {
-		go updates.Run(ctx)
-	}
+	go updates.Run(ctx)
 
 	errc := make(chan error, 1)
 	go func() {

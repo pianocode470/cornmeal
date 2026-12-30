@@ -35,7 +35,7 @@ type Options struct {
 	Auth *auth.Store
 	// Limiter slows down password guessing.
 	Limiter *auth.Limiter
-	// RecipesFolder lets first-time setup choose where recipes come from.
+	// RecipesFolder lets setup and Settings choose where recipes come from.
 	// Only computer installs have one; it is nil in a container, where the
 	// folder is the /recipes mount.
 	RecipesFolder RecipesFolder

@@ -7,6 +7,9 @@ let updateFrom = "";   // the version an update started from in this page
 let updateTimer = 0;
 let updateSilentSince = 0; // when the server stopped answering, during an update
 
+let updateJump = false;    // "See update" was pressed: scroll to Updates
+
+const UPDATE_ASK_MS = 5 * 60 * 1000; // the server answers from memory
 const UPDATE_GIVE_UP_MS = 5 * 60 * 1000;
 
 // updateView turns the server's answer into what Settings shows.
@@ -57,6 +60,40 @@ function updateView(info, now) {
   return v;
 }
 
+// updateWhen says when the app last looked for a new version, and that it
+// does so by itself.
+function updateWhen(info, ago) {
+  const looks = info.auto ? "Cornmeal looks by itself about once an hour." : "Cornmeal only looks when you press the button.";
+  return info.checked_at ? `Last checked ${ago(info.checked_at)}. ${looks}` : looks;
+}
+
+// updateNotice is the line at the top of the app, or "" for none. "Later"
+// hides it for that version, but not in Settings, where the red dot leads.
+function updateNotice(info, view, later) {
+  if (!info || !info.available || info.state === "downloading" || info.state === "installing") return "";
+  if (!["home", "plan", "shop", "settings"].includes(view)) return ""; // not while cooking or shopping
+  if (view !== "settings" && later === info.available) return "";
+  return `Cornmeal ${info.available} is ready.`;
+}
+
+let updateLater = ""; // the version "Later" was pressed for
+try { updateLater = localStorage.getItem("updateLater") || ""; } catch { /* private mode */ }
+
+function drawUpdateNotice() {
+  const text = state.signed_in ? updateNotice(updateInfo, currentView, updateLater) : "";
+  document.getElementById("update-notice").hidden = !text;
+  const line = document.getElementById("update-notice-text");
+  if (line.textContent !== text) line.textContent = text;
+  document.getElementById("update-notice-later").hidden = currentView === "settings";
+}
+
+function jumpToUpdates() {
+  if (!updateJump || currentView !== "settings") return;
+  updateJump = false;
+  document.getElementById("updates").scrollIntoView();
+  document.getElementById("updates-title").focus({ preventScroll: true });
+}
+
 function drawUpdate() {
   if (!updateInfo) return;
   const v = updateView(updateInfo, Date.now());
@@ -75,8 +112,9 @@ function drawUpdate() {
   byId("update-progress").hidden = v.progress === null;
   if (v.progress >= 0 && v.progress !== null) byId("update-bar").value = v.progress;
   else byId("update-bar").removeAttribute("value");
-  // The dot leads here, so put a new version where it is seen first.
-  if (v.badge) byId("settings").prepend(byId("updates"));
+  byId("update-when").hidden = !v.check;
+  byId("update-when").textContent = updateWhen(updateInfo, when);
+  drawUpdateNotice();
   const link = byId("settings-link");
   link.classList.toggle("has-update", v.badge);
   link.setAttribute("aria-label", v.badge ? "Settings, update ready" : "Settings");
@@ -111,7 +149,10 @@ async function loadUpdate() {
   }
   if (!busy) updateFrom = "";
   drawUpdate();
+  // Just started: the first check is seconds away.
+  const soon = updateInfo.auto && !updateInfo.checked_at && !updateInfo.problem;
   if (busy || updateInfo.state === "checking") updateTimer = setTimeout(loadUpdate, 1000);
+  else if (soon) updateTimer = setTimeout(loadUpdate, 3000);
 }
 
 async function updateAction(path) {
@@ -134,6 +175,19 @@ async function updateAction(path) {
 if (typeof document !== "undefined") {
   document.getElementById("update-install").addEventListener("click", () => updateAction("/api/update/install"));
   document.getElementById("update-check").addEventListener("click", () => updateAction("/api/update/check"));
-  // An app left open for days still hears about new versions.
-  setInterval(() => { if (state.signed_in && !document.hidden && !updateFrom) loadUpdate(); }, 60 * 60 * 1000);
+  document.getElementById("update-notice-see").addEventListener("click", () => {
+    updateJump = true;
+    if (currentView === "settings") jumpToUpdates();
+    else location.hash = "#/settings";
+  });
+  document.getElementById("update-notice-later").addEventListener("click", () => {
+    updateLater = updateInfo.available;
+    try { localStorage.setItem("updateLater", updateLater); } catch { /* private mode */ }
+    drawUpdateNotice();
+  });
+  // An app left open, or opened again on a phone, still hears about new
+  // versions.
+  const ask = () => { if (state.signed_in && !document.hidden && !updateFrom) loadUpdate(); };
+  setInterval(ask, UPDATE_ASK_MS);
+  document.addEventListener("visibilitychange", ask);
 }

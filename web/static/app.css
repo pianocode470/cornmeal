@@ -859,7 +859,20 @@ body.dragging, body.dragging * { cursor: grabbing !important; user-select: none;
   .import-progress progress:indeterminate { animation: import-slide 6s linear infinite !important; }
 }
 
-/* Updates in Settings, and the dot that says one is ready */
+/* Updates in Settings, and the notice and dot that say one is ready */
+.update-notice {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.6rem 1rem;
+  padding: 0.8rem max(1.2rem, calc(50vw - 20rem + 1.2rem));
+  background: var(--card);
+}
+.update-notice p { margin: 0; font-weight: 700; }
+.update-notice .button-quiet { background: var(--bg); }
+#updates { scroll-margin-top: var(--bar-height); }
+#updates-title:focus { outline: 0; }
 .bar-link.has-update { position: relative; }
 .bar-link.has-update::after {
   content: "";

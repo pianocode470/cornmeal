@@ -9,8 +9,8 @@ import (
 	"sync"
 )
 
-// RecipesFolder lets first-time setup choose the folder Cornmeal reads
-// recipes from. Only computer installs have one: in a container the
+// RecipesFolder lets first-time setup and Settings choose the folder
+// Cornmeal reads recipes from. Only computer installs have one: in a container the
 // folder is whatever is mounted at /recipes.
 type RecipesFolder struct {
 	paths    Paths
@@ -55,7 +55,7 @@ func existing(dir string) string {
 }
 
 // Set checks dir, creates it if needed, saves it in settings.json and
-// moves the watcher to it.
+// moves the watcher to it. Nothing in the old folder is touched.
 func (f *RecipesFolder) Set(dir string) error {
 	dir, err := checkRecipesDir(dir, f.paths)
 	if err != nil {
@@ -66,6 +66,9 @@ func (f *RecipesFolder) Set(dir string) error {
 	}
 	if st, err := os.Stat(dir); err != nil || !st.IsDir() {
 		return errors.New("That isn't a folder. Pick a folder, not a file.")
+	}
+	if _, err := os.ReadDir(dir); err != nil {
+		return errors.New("Cornmeal can't open that folder. Pick one you can read.")
 	}
 
 	f.mu.Lock()

@@ -23,8 +23,8 @@ type Config struct {
 	HTTPS bool
 	// BackupHour is the local hour (0-23) for the nightly backup.
 	BackupHour int
-	// UpdateCheck lets the app ask GitHub a few times a day whether a new
-	// version is out.
+	// UpdateCheck lets the app ask GitHub about once an hour whether a
+	// new version is out.
 	UpdateCheck bool
 	// Container says the app runs from its container image, which can't be
 	// replaced from inside.

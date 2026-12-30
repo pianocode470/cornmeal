@@ -128,6 +128,46 @@ func TestAmountsTableStaysRowByRow(t *testing.T) {
 	}
 }
 
+func TestLabelBoxIsNotAColumn(t *testing.T) {
+	// A whole web page: a "Prep / Cook / Servings" box with its second
+	// labels far to the right, an email box and the ½× 1× 2× buttons right
+	// of the middle, and the recipe's text on the left.
+	var texts []pdf.Text
+	y := 760.0
+	row := func(parts ...any) {
+		for i := 0; i < len(parts); i += 2 {
+			texts = append(texts, piece(parts[i].(string), parts[i+1].(float64), y))
+		}
+		y -= 20
+	}
+	row("These egg bites are a protein packed breakfast you can make ahead", 52.5)
+	row("and grab on busy mornings before work or school every day.", 52.5)
+	for range 4 {
+		row("By entering your phone number you agree to get messages from us at that number.", 52.5)
+	}
+	row("PREP:", 52.5, "COOK:", 312.4)
+	row("10 MINS", 52.5, "25 MINS", 312.4)
+	row("TOTAL:", 52.5, "SERVINGS:", 312.4)
+	row("35 MINS", 52.5, "12 EGG BITES", 312.4)
+	row("Email This Recipe!", 198.0)
+	row("Ingredients", 40.5, "0.5X", 167.3, "1X", 210.2, "2X", 243.1)
+	row("12 large eggs", 64.5)
+	row("1 cup cottage cheese", 64.5)
+	want := []string{
+		"These egg bites are a protein packed breakfast you can make ahead",
+		"and grab on busy mornings before work or school every day.",
+		"By entering your phone number you agree to get messages from us at that number.",
+		"By entering your phone number you agree to get messages from us at that number.",
+		"By entering your phone number you agree to get messages from us at that number.",
+		"By entering your phone number you agree to get messages from us at that number.",
+		"PREP: COOK:", "10 MINS 25 MINS", "TOTAL: SERVINGS:", "35 MINS 12 EGG BITES",
+		"Email This Recipe!", "Ingredients 0.5X 1X 2X", "12 large eggs", "1 cup cottage cheese",
+	}
+	if got := arrange(rowsOf(texts)); !slices.Equal(got, want) {
+		t.Fatalf("got %q\nwant %q", got, want)
+	}
+}
+
 func TestWordGapsBecomeSpaces(t *testing.T) {
 	// Words placed separately with no space character between them.
 	got := arrange(rowsOf([]pdf.Text{piece("Preheat", 72, 700), piece("the", 72+7*6+3, 700), piece("oven", 72+10*6+6, 700)}))

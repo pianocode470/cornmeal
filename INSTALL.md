@@ -125,8 +125,8 @@ services:
       # (5-3600).
       CORNMEAL_SCAN_SECONDS: "${CORNMEAL_SCAN_SECONDS:-30}"
 
-      # The app asks GitHub a few times a day whether a new version is out
-      # and says so in Settings. Nothing about you is sent. false turns
+      # The app asks GitHub about once an hour whether a new version is out
+      # and says so at the top of the app. Nothing about you is sent. false turns
       # that off; the button in Settings still works.
       CORNMEAL_UPDATE_CHECK: "${CORNMEAL_UPDATE_CHECK:-true}"
 
@@ -286,7 +286,7 @@ cat > /boot/config/plugins/dockerMan/templates-user/my-cornmeal.xml <<'EOF'
   <Config Name="Time zone" Target="TZ" Default="America/Chicago" Mode="" Description="Your time zone, so the nightly backup runs at your local time." Type="Variable" Display="always" Required="false" Mask="false">America/Chicago</Config>
   <Config Name="Backup hour" Target="CORNMEAL_BACKUP_HOUR" Default="3" Mode="" Description="Hour (0-23) of the nightly backup." Type="Variable" Display="advanced" Required="false" Mask="false">3</Config>
   <Config Name="Reached over HTTPS" Target="CORNMEAL_HTTPS" Default="false" Mode="" Description="Set to true if you open the app through HTTPS (reverse proxy or Tailscale)." Type="Variable" Display="advanced" Required="false" Mask="false">false</Config>
-  <Config Name="Check for updates" Target="CORNMEAL_UPDATE_CHECK" Default="true" Mode="" Description="The app asks GitHub a few times a day whether a new version is out and says so in Settings. Set to false to turn that off." Type="Variable" Display="advanced" Required="false" Mask="false">true</Config>
+  <Config Name="Check for updates" Target="CORNMEAL_UPDATE_CHECK" Default="true" Mode="" Description="The app asks GitHub about once an hour whether a new version is out and says so at the top of the app. Set to false to turn that off." Type="Variable" Display="advanced" Required="false" Mask="false">true</Config>
 </Container>
 EOF
 ```
@@ -357,7 +357,7 @@ To keep it running while you're logged out (a home server, for example), also ru
 | Drop recipe PDFs in (default) | `Documents\Recipes` | `Documents/Recipes` | `~/Documents/Recipes` |
 | Database, backups, photos, log, settings | `%LOCALAPPDATA%\Cornmeal` | `~/Library/Application Support/Cornmeal` | `~/.local/share/cornmeal` |
 
-The recipes folder is the one you chose on the setup page; the table shows the suggested one. Installing doesn't create or save a recipes folder: that happens when you finish setup, and **Settings** in the app then shows where it is. Updates keep your choice (it's saved as `recipes_dir` in `settings.json`; edit that and sign out and back in to move it later). The box only appears in a browser on the computer Cornmeal is installed on, not on your phone; finishing setup on a phone uses the suggested folder. On a NAS or Docker there is none: recipes come from the folder you mount at `/recipes`. On Windows, `Documents` is the Documents folder File Explorer shows, which is inside your OneDrive folder if OneDrive backs it up.
+The recipes folder is the one you chose on the setup page; the table shows the suggested one. Installing doesn't create or save a recipes folder: that happens when you finish setup, and **Settings** in the app then shows where it is. Updates keep your choice. To use another folder later, see [Changing the recipes folder](#changing-the-recipes-folder). The box only appears in a browser on the computer Cornmeal is installed on, not on your phone; finishing setup on a phone uses the suggested folder. On a NAS or Docker there is none: recipes come from the folder you mount at `/recipes`. On Windows, `Documents` is the Documents folder File Explorer shows, which is inside your OneDrive folder if OneDrive backs it up.
 
 Phones on the same Wi-Fi open `http://<computer-address>:8080`. If 8080 is taken, the installer picks 8484 (or the next free port up to 8489) and remembers it, and shows you the address.
 
@@ -393,6 +393,16 @@ Everyone in your home signs in with that one password. Each phone or computer th
 
 Drop recipe PDFs into the recipes folder, or tap the **+** button next to the search box in the app, which saves a copy into that folder. The folder is checked every 30 seconds; tap **Import now** to check it right away. A progress bar shows what is being imported, and the top of the recipe list says how many recipes are in and how many PDFs need your attention. Only PDFs are imported; anything else in the folder is ignored. Cornmeal only reads the files there. It never changes, moves or deletes them.
 
+### Changing the recipes folder
+
+- **Windows, Mac and Linux:** open the app on the computer Cornmeal is installed on, go to **Settings > Recipes folder** and press **Change folder**. Pick one with **Browse…** (Windows and Mac) or type its full path. It takes effect right away, with no restart. From a phone or another computer, Settings shows the folder but can't change it.
+- **Docker, Podman and Unraid:** the folder is part of the container's settings. Change the folder mounted at `/recipes` and start the container again.
+- **Running the program directly:** set `CORNMEAL_RECIPES_DIR` and start it again.
+
+Recipes you already imported stay in the app. Nothing in the old folder is moved or deleted, but new PDFs there are no longer imported. A PDF Cornmeal already knows isn't imported twice, so you can move your PDFs to the new folder yourself. PDFs that couldn't be read drop off the list unless they're in the new folder too.
+
+### Photos and original PDFs
+
 A recipe shows the photo from its PDF when one clearly stands out. Otherwise it shows its name on a block of color. Tap **Change photo** (or **Add photo**) on a recipe to pick another photo from the PDF, take one with your phone, or show none.
 
 To see the PDF a recipe came from, open the recipe and tap **Original PDF**. Cornmeal keeps its own copy in `imports` inside the data folder, so this works even after the file leaves the recipes folder.
@@ -425,7 +435,7 @@ Don't expose port 8080 straight to the internet; put it behind one of those inst
 
 ## Updating
 
-Cornmeal looks for a new version a few times a day. When there is one, a red dot appears on the Settings button, and **Settings > Updates** says which version it is. You can also press **Check for updates** there.
+Cornmeal looks for a new version by itself: a few seconds after it starts, then about once an hour. When there is one, a notice at the top of the app says which version it is, and **See update** takes you to **Settings > Updates**. **Later** hides that notice on this device until the next version, and a red dot stays on the Settings button. Settings also says when Cornmeal last looked, and you can press **Check for updates** there at any time.
 
 It asks GitHub, where the downloads are kept, and sends nothing about you or your recipes. Set `CORNMEAL_UPDATE_CHECK=false` if you'd rather it only looked when you press the button. Versions from before this feature don't look for updates: install the new version by hand once, as described below.
 
