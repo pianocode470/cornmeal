@@ -110,7 +110,8 @@ function drawGroceries() {
   for (const section of data.sections) {
     const items = data.items.filter((it) => it.section === section && !(hide && it.checked));
     if (items.length === 0) continue;
-    box.append(sectionHead(section, data.items.filter((it) => it.section === section && !it.checked).length));
+    const part = el("section", "", "shop-section"); // kept in one piece where the list has columns
+    part.append(sectionHead(section, data.items.filter((it) => it.section === section && !it.checked).length));
     const ul = el("ul", "", "shop-items");
     for (const it of items) {
       const li = el("li");
@@ -129,7 +130,8 @@ function drawGroceries() {
       ul.append(li);
       shown++;
     }
-    box.append(ul);
+    part.append(ul);
+    box.append(part);
   }
   if (shown === 0) box.append(el("p", "Everything's ticked off. Tap “Show ticked” to see the list.", "empty"));
 }

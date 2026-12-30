@@ -657,8 +657,14 @@ function showAmounts(r) {
   }
   const note = document.getElementById("scale-note");
   note.hidden = recipeScale === 1;
-  note.textContent = recipeScale === 1 ? "" : `Amounts in the steps are for the original recipe. Use the ${scaleLabel(recipeScale)} amounts from the ingredients above.`;
+  note.textContent = recipeScale === 1 ? "" : `Amounts in the steps are for the original recipe. Use the ${scaleLabel(recipeScale)} amounts from the ingredients list.`;
 }
+
+// On a computer the ingredients stay in view beside the steps. app.css needs
+// their height, so a list taller than the window can still be read to its end.
+new ResizeObserver(([box]) => {
+  box.target.style.setProperty("--tall", `${Math.ceil(box.contentRect.height)}px`);
+}).observe(document.getElementById("ingredients-side"));
 
 function scaleLabel(n) {
   return n === 0.5 ? "½×" : `${n}×`;
