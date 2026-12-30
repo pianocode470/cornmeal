@@ -32,6 +32,15 @@ test("every picture and font the app asks for is there", () => {
   for (const f of files) assert.ok(fs.existsSync(path.join(dir, f)), f);
 });
 
+test("the computer layout leaves phones alone, also held sideways", () => {
+  const css = fs.readFileSync(path.join(dir, "app.css"), "utf8");
+  // Every rule that puts a recipe or the groceries side by side is inside
+  // a query for a wide and tall enough window.
+  const wide = css.split(/^@media /m).filter((part) => /grid-template-columns: (var\(--side\)|minmax\(0, 1fr\) var\(--buttons)/.test(part));
+  assert.ok(wide.length > 0);
+  for (const part of wide) assert.match(part, /^\(min-width: 900px\)[^{]*\(min-height: 500px\) \{/);
+});
+
 test("finds the amount at the start of an ingredient", () => {
   for (const [line, amount] of [
     ["1 1/2 lbs chicken breasts", "1 1/2 lbs"],
@@ -40,4 +49,11 @@ test("finds the amount at the start of an ingredient", () => {
     ["4 garlic cloves", "4"],
     ["Salt", ""],
   ]) assert.equal(line.slice(0, look.amountEnd(line)), amount, line);
+});
+
+test("a recipe name on the week plan has the full width of its day on a computer", () => {
+  const css = fs.readFileSync(path.join(dir, "app.css"), "utf8");
+  const title = css.match(/^ {2}\.days \.meal-title \{([^}]*)\}/m)[1];
+  assert.match(title, /flex-basis: 100%/); // beside the photo, words broke in the middle
+  assert.doesNotMatch(title, /anywhere/);
 });
