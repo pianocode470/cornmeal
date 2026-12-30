@@ -45,7 +45,7 @@ jobs:
         run: for f in web/static/*.js; do node --check "$f" || exit 1; done
 
       - name: Offline (store mode) tests
-        run: node --test web/sw.test.js web/store.test.js web/board.test.js web/look.test.js web/update.test.js
+        run: node --test web/*.test.js
 
       - name: License check
         run: go run ./tools/licensecheck

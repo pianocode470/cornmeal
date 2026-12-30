@@ -110,7 +110,7 @@ Step 2: Layer and bake.`)
 
 func TestNotARecipe(t *testing.T) {
 	for name, text := range map[string]string{
-		"no headings":       "Dear John,\nThanks for dinner.\nSee you soon.",
+		"no headings":       "Dear Sam,\nThanks for dinner.\nSee you soon.",
 		"no steps heading":  "Soup\nIngredients\n1 onion",
 		"steps before list": "Soup\nInstructions\nCook it.\nIngredients\n1 onion",
 		"empty sections":    "Soup\nIngredients\nInstructions\n",
