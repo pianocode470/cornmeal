@@ -319,6 +319,27 @@ func arrange(segRows [][]segment) []string {
 	if split-leftEdge < minColumnWidth {
 		ok = false
 	}
+	// A segment belongs to the right column when it starts past the middle
+	// of the left one, so a heading set a little left of the column's text
+	// (like "Instructions" above numbered steps) still goes with it.
+	threshold := min(split-columnSlack, (leftEdge+split)/2)
+	// A real column holds a fair share of the page's words. A few short
+	// labels side by side, like a "Prep / Cook / Servings" box on a whole
+	// web page, are not one, and reading them as a column would also carry
+	// off whatever else starts right of the middle.
+	if ok {
+		right, all := 0, 0
+		for _, segs := range segRows {
+			for _, sg := range segs {
+				n := countLetters(sg.text)
+				all += n
+				if sg.x >= threshold {
+					right += n
+				}
+			}
+		}
+		ok = right*minColumnShare >= all
+	}
 	if !ok {
 		var out []string
 		for _, segs := range segRows {
@@ -326,10 +347,6 @@ func arrange(segRows [][]segment) []string {
 		}
 		return out
 	}
-	// A segment belongs to the right column when it starts past the middle
-	// of the left one, so a heading set a little left of the column's text
-	// (like "Instructions" above numbered steps) still goes with it.
-	threshold := min(split-columnSlack, (leftEdge+split)/2)
 	var left, right []string
 	for _, segs := range segRows {
 		var l, r []segment
@@ -356,6 +373,7 @@ type segment struct {
 const (
 	columnSlack    = 3   // points of wobble allowed in a column's left edge
 	minColumnWidth = 144 // two inches, in points
+	minColumnShare = 10  // a right column holds at least 1/10 of a page's letters
 )
 
 // segments joins a row's pieces into text, adding spaces at word gaps and

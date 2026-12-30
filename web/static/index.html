@@ -16,6 +16,7 @@
   <script src="/send.js" defer></script>
   <script src="/cook.js" defer></script>
   <script src="/update.js" defer></script>
+  <script src="/folder.js" defer></script>
   <script src="/app.js" defer></script>
 </head>
 <body data-field="0">
@@ -37,6 +38,14 @@
     <a class="brand" href="#/">Cornmeal</a>
     <a id="settings-link" class="bar-link" href="#/settings" aria-label="Settings" hidden><svg class="icon" aria-hidden="true"><use href="#icon-settings"/></svg></a>
   </header>
+
+  <aside id="update-notice" class="update-notice" aria-label="Update" hidden>
+    <p id="update-notice-text" role="status"></p>
+    <div class="button-row">
+      <button id="update-notice-see" type="button" class="button button-small">See update</button>
+      <button id="update-notice-later" type="button" class="button button-quiet button-small">Later</button>
+    </div>
+  </aside>
 
   <section id="incoming" class="view incoming" aria-labelledby="incoming-title" hidden>
     <div class="card store-ack" role="status">
@@ -476,6 +485,27 @@
       <h2 class="section-title">Recipes folder</h2>
       <p class="muted">Drop recipe PDFs here, on the computer Cornmeal is installed on:</p>
       <p id="recipes-folder-path" class="path"></p>
+      <button id="folder-change" type="button" class="button button-quiet button-small" hidden>Change folder</button>
+      <p id="folder-elsewhere" class="hint" hidden>To use another folder, open Cornmeal on that computer (it's in the Start menu or Applications) and go to Settings there.</p>
+      <form id="folder-form" class="form inline-form" novalidate hidden>
+        <div class="field">
+          <label for="folder-input">New recipes folder</label>
+          <div class="field-row">
+            <input id="folder-input" autocomplete="off" autocapitalize="none" spellcheck="false" aria-describedby="folder-hint">
+            <button id="folder-browse" type="button" class="button button-quiet" hidden>Browse…</button>
+          </div>
+          <span id="folder-hint" class="hint">Recipes already in Cornmeal stay. PDFs in the old folder stay where they are, and new ones there are no longer imported. If the new folder doesn't exist, it's created.</span>
+        </div>
+        <div class="button-row">
+          <button id="folder-save" type="submit" class="button button-small">Use this folder</button>
+          <button id="folder-cancel" type="button" class="button button-quiet button-small">Cancel</button>
+        </div>
+      </form>
+      <p id="folder-status" class="muted" role="status" hidden></p>
+    </section>
+    <section id="folder-fixed" hidden>
+      <h2 class="section-title">Recipes folder</h2>
+      <p class="muted">This copy reads the folder it was started with. In Docker, Podman or Unraid, change the folder mounted at <strong>/recipes</strong> and restart the container.</p>
     </section>
     <h2 class="section-title">Screen</h2>
     <fieldset class="choice" id="awake-setting">
@@ -492,7 +522,7 @@
     <h2 class="section-title">Backups</h2>
     <p id="backup-status" class="muted">Checking…</p>
     <section id="updates">
-    <h2 class="section-title">Updates</h2>
+    <h2 id="updates-title" class="section-title" tabindex="-1">Updates</h2>
     <p class="update-now">Version <span id="update-version">…</span></p>
     <p id="update-status" class="muted" role="status">Checking…</p>
     <div id="update-container" class="note" hidden>
@@ -508,6 +538,7 @@
       <button id="update-install" type="button" class="button button-small" hidden></button>
       <button id="update-check" type="button" class="button button-quiet button-small" hidden>Check for updates</button>
     </div>
+    <p id="update-when" class="hint" hidden></p>
     <p><a id="update-link" class="update-link" target="_blank" rel="noopener noreferrer" hidden>What's new</a></p>
     </section>
     <h2 class="section-title">About</h2>

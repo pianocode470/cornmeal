@@ -405,3 +405,10 @@ func TestCapitalListKeepsItsLastLine(t *testing.T) {
 		t.Fatalf("got %q", r.Ingredients)
 	}
 }
+
+func TestOneScaleButtonOnTheHeading(t *testing.T) {
+	r := parse(t, "Egg Bites\nIngredients 0.5X\n12 large eggs\n1X 2X ?\nInstructions\n1. Bake.")
+	if want := []string{"12 large eggs"}; !reflect.DeepEqual(r.Ingredients, want) {
+		t.Fatalf("got %q", r.Ingredients)
+	}
+}

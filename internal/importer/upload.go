@@ -34,6 +34,7 @@ func (w *Watcher) Upload(ctx context.Context, household int64, name string, data
 	}
 	w.mu.Lock()
 	defer w.mu.Unlock()
+	w.move()
 
 	sum := sha256Sum(data)
 	if known, err := w.Store.Known(ctx, household, sum); err != nil {

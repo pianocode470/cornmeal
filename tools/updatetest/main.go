@@ -161,9 +161,17 @@ func (a *app) call(method, path string, body any) (map[string]any, error) {
 // update presses the button and waits until version runs is running, still
 // signed in and with the same kitchen.
 func (a *app) update(offered, runs string, ok bool) error {
-	info, err := a.call("POST", "/api/update/check", nil)
-	if err != nil {
-		return err
+	var info map[string]any
+	var err error
+	// The app also checks by itself, and a press during that gets no answer yet.
+	for range 20 {
+		if info, err = a.call("POST", "/api/update/check", nil); err != nil {
+			return err
+		}
+		if info["available"] == offered {
+			break
+		}
+		time.Sleep(500 * time.Millisecond)
 	}
 	if info["how"] != update.BySelf || info["available"] != offered {
 		return fmt.Errorf("want %s offered, got %v", offered, info)

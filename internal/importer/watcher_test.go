@@ -298,3 +298,54 @@ func TestSetDirScansTheNewFolder(t *testing.T) {
 		t.Fatalf("files %+v", got)
 	}
 }
+
+// Changing the folder keeps what was imported, leaves the old folder's
+// files alone, and doesn't import the same PDF again from the new one.
+func TestSetDirKeepsRecipesAndOldFiles(t *testing.T) {
+	f := newFixture(t)
+	soup := pdf(pages(1))
+	f.drop("soup.pdf", soup)
+	f.settle()
+	old := filepath.Join(f.recipes, "soup.pdf")
+
+	f.recipes = t.TempDir()
+	f.w.SetDir(f.recipes)
+	f.drop("same soup.pdf", soup)
+	f.drop("stew.pdf", pdf(pages(2)))
+	f.settle()
+
+	if got := f.files(); len(got) != 2 {
+		t.Fatalf("want soup and stew once each, got %+v", got)
+	}
+	if b, err := os.ReadFile(old); err != nil || !bytes.Equal(b, soup) {
+		t.Errorf("the old folder's file changed: %v", err)
+	}
+}
+
+// Changing the folder must answer at once, even in the middle of a long
+// import, which then moves on to the new folder.
+func TestSetDirDuringAScan(t *testing.T) {
+	f := newFixture(t)
+	f.drop("a.pdf", pdf(pages(1)))
+	f.drop("b.pdf", pdf(pages(2)))
+	if err := f.w.Scan(context.Background()); err != nil {
+		t.Fatal(err)
+	}
+	next := t.TempDir()
+	household, calls := f.w.Household, 0
+	f.w.Household = func(ctx context.Context) (int64, bool, error) {
+		if calls++; calls == 1 {
+			f.w.SetDir(next) // the scan holds the lock here
+		}
+		return household(ctx)
+	}
+	if err := f.w.Scan(context.Background()); err != nil {
+		t.Fatal(err)
+	}
+	if got := f.files(); len(got) != 0 {
+		t.Errorf("the old folder was still imported: %+v", got)
+	}
+	if f.w.Dir != next {
+		t.Errorf("watching %q, want %q", f.w.Dir, next)
+	}
+}

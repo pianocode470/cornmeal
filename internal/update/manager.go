@@ -36,7 +36,14 @@ const (
 	Installing  = "installing"
 )
 
-const checkEvery = 6 * time.Hour
+// When the app looks for a new version by itself.
+const (
+	firstCheck = 5 * time.Second
+	checkEvery = time.Hour
+	// retryAfter is for a check that failed, often because the computer has
+	// just started and isn't online yet.
+	retryAfter = 5 * time.Minute
+)
 
 // Problem is an error message written for the person using the app.
 type Problem string
@@ -69,6 +76,7 @@ type Result struct {
 type Info struct {
 	How       string     `json:"how"`
 	Current   string     `json:"current"`
+	Auto      bool       `json:"auto"` // looks for new versions by itself
 	State     string     `json:"state"`
 	Available string     `json:"available,omitempty"`
 	Page      string     `json:"page,omitempty"`
@@ -84,6 +92,7 @@ type Options struct {
 	Source    *Source
 	Installer Installer // nil when this copy can't replace itself
 	Container bool
+	Auto      bool // look for new versions without being asked
 	Log       *slog.Logger
 	// Backup writes a database backup before an update.
 	Backup func(context.Context) error
@@ -130,6 +139,7 @@ func (m *Manager) Info() Info {
 	if m.how == Off {
 		return info
 	}
+	info.Auto = m.opts.Auto
 	info.Page = m.opts.Source.Page(m.available.Version)
 	if !m.checkedAt.IsZero() {
 		t := m.checkedAt
@@ -145,23 +155,36 @@ func (m *Manager) Info() Info {
 	return info
 }
 
-// Run checks shortly after the app starts and then a few times a day.
+// Run checks right after the app starts and then about every hour, unless
+// that is turned off.
 func (m *Manager) Run(ctx context.Context) {
-	if m.how == Off {
+	if m.how == Off || !m.opts.Auto {
 		return
 	}
-	wait := 30 * time.Second
+	keepChecking(ctx, m.Check)
+}
+
+func keepChecking(ctx context.Context, check func(context.Context) error) {
+	// Timers can stand still while a computer sleeps. Looking at the clock
+	// every minute means a laptop checks soon after it wakes up. Round(0)
+	// keeps the wall clock only, which does move on during sleep.
+	wall := func() time.Time { return time.Now().Round(0) }
+	next := wall().Add(firstCheck)
 	for {
+		wait := next.Sub(wall())
+		if wait <= 0 || wait > 2*checkEvery { // far off: the clock was set back
+			// Spread out, so every copy doesn't ask at the same moment.
+			wait = checkEvery + rand.N(5*time.Minute)
+			if check(ctx) != nil { // Check has logged why
+				wait = retryAfter
+			}
+			next = wall().Add(wait)
+		}
 		select {
 		case <-ctx.Done():
 			return
-		case <-time.After(wait):
+		case <-time.After(min(wait, time.Minute)):
 		}
-		if err := m.Check(ctx); err != nil {
-			m.opts.Log.Info("could not check for updates", "err", err)
-		}
-		// Spread out, so every copy doesn't ask at the same moment.
-		wait = checkEvery + rand.N(30*time.Minute)
 	}
 }
 

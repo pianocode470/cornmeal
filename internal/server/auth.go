@@ -29,6 +29,8 @@ func (a *authHandlers) register(mux *http.ServeMux) {
 	mux.HandleFunc("GET /api/session", a.session)
 	mux.HandleFunc("POST /api/setup", a.setup)
 	mux.HandleFunc("POST /api/setup/browse", a.browseRecipes)
+	mux.HandleFunc("PUT /api/recipes-folder", a.requireSession(a.changeRecipesFolder))
+	mux.HandleFunc("POST /api/recipes-folder/browse", a.requireSession(a.browseRecipesAgain))
 	mux.HandleFunc("POST /api/signin", a.signIn)
 	mux.HandleFunc("POST /api/signout", a.signOut)
 	mux.HandleFunc("GET /api/devices", a.requireSession(a.devices))
@@ -76,6 +78,10 @@ func (a *authHandlers) session(w http.ResponseWriter, r *http.Request) {
 		out["device_name"] = sess.DeviceName
 		if a.opts.RecipesFolder != nil {
 			out["recipes_dir"] = a.opts.RecipesFolder.Current() // shown in Settings
+			// It can only be changed on the computer itself.
+			here := fromThisComputer(r)
+			out["recipes_change"] = here
+			out["recipes_browse"] = here && a.opts.RecipesFolder.CanBrowse()
 		}
 	}
 	writeJSON(w, http.StatusOK, out)
@@ -162,9 +168,23 @@ func (a *authHandlers) browseRecipes(w http.ResponseWriter, r *http.Request) {
 		a.fail(w, err)
 		return
 	}
+	if !need {
+		writeError(w, http.StatusForbidden, "Setup is done. Change the recipes folder in Settings.")
+		return
+	}
+	a.showFolderWindow(w, r)
+}
+
+// browseRecipesAgain is browseRecipes for Settings, for a signed-in browser
+// on the same computer.
+func (a *authHandlers) browseRecipesAgain(w http.ResponseWriter, r *http.Request, _ auth.Session) {
+	a.showFolderWindow(w, r)
+}
+
+func (a *authHandlers) showFolderWindow(w http.ResponseWriter, r *http.Request) {
 	f := a.opts.RecipesFolder
-	if !need || f == nil || !f.CanBrowse() || !fromThisComputer(r) {
-		writeError(w, http.StatusForbidden, "Choosing a folder this way only works on the computer Cornmeal is installed on, during setup.")
+	if f == nil || !f.CanBrowse() || !fromThisComputer(r) {
+		writeError(w, http.StatusForbidden, "Choosing a folder this way only works on the computer Cornmeal is installed on.")
 		return
 	}
 	// The person may take a while to pick; don't let the usual write
@@ -176,6 +196,42 @@ func (a *authHandlers) browseRecipes(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	writeJSON(w, http.StatusOK, map[string]any{"picked": true, "recipes_dir": dir})
+}
+
+type recipesFolderRequest struct {
+	RecipesDir string `json:"recipes_dir"`
+}
+
+// changeRecipesFolder moves a computer install to another recipes folder
+// and starts reading it. Recipes already imported stay, and no file is
+// moved. A signed-in phone can't do it: the household password shouldn't
+// open any folder on this computer from anywhere on the network.
+func (a *authHandlers) changeRecipesFolder(w http.ResponseWriter, r *http.Request, sess auth.Session) {
+	f := a.opts.RecipesFolder
+	if f == nil {
+		writeError(w, http.StatusNotFound, "The recipes folder is set where you run Cornmeal, not in the app.")
+		return
+	}
+	if !fromThisComputer(r) {
+		writeError(w, http.StatusForbidden, "The recipes folder can only be changed on the computer Cornmeal is installed on.")
+		return
+	}
+	var req recipesFolderRequest
+	if !decode(w, r, &req) {
+		return
+	}
+	if err := f.Set(req.RecipesDir); err != nil {
+		writeError(w, http.StatusBadRequest, err.Error())
+		return
+	}
+	a.opts.Log.Info("recipes folder changed in settings", "by_session", sess.ID)
+	if a.opts.Uploads != nil {
+		if err := a.opts.Uploads.ImportNow(r.Context(), sess.HouseholdID); err != nil {
+			// The change is saved; the regular scan gets there soon.
+			a.opts.Log.Error("could not start an import", "err", err)
+		}
+	}
+	writeJSON(w, http.StatusOK, map[string]string{"recipes_dir": f.Current()})
 }
 
 // fromThisComputer reports whether the request comes from the computer the

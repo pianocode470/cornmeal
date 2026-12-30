@@ -48,8 +48,8 @@ services:
       # (5-3600).
       CORNMEAL_SCAN_SECONDS: "${CORNMEAL_SCAN_SECONDS:-30}"
 
-      # The app asks GitHub a few times a day whether a new version is out
-      # and says so in Settings. Nothing about you is sent. false turns
+      # The app asks GitHub about once an hour whether a new version is out
+      # and says so at the top of the app. Nothing about you is sent. false turns
       # that off; the button in Settings still works.
       CORNMEAL_UPDATE_CHECK: "${CORNMEAL_UPDATE_CHECK:-true}"
 

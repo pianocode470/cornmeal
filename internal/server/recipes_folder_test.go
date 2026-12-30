@@ -160,3 +160,65 @@ func TestSetupFromAPhoneUsesTheSuggestedFolder(t *testing.T) {
 		t.Errorf("session after setup = %v", s)
 	}
 }
+
+func TestChangeRecipesFolderInSettings(t *testing.T) {
+	opts := testOptions(t)
+	folder := &fakeFolder{current: "/home/jo/Recipes", browse: true, picked: "/home/jo/Cooking"}
+	opts.RecipesFolder = folder
+	h := New(opts)
+	local := newClient(t, h)
+	local.ip = "127.0.0.1"
+	const change = `{"recipes_dir":"/home/jo/Cooking"}`
+
+	// Signed out, nobody can, not even on the computer itself.
+	if rec, _ := local.do("PUT", "/api/recipes-folder", change); rec.Code != http.StatusUnauthorized {
+		t.Fatalf("change before sign-in: status %d", rec.Code)
+	}
+	if rec, _ := local.do("POST", "/api/recipes-folder/browse", ""); rec.Code != http.StatusUnauthorized {
+		t.Fatalf("browse before sign-in: status %d", rec.Code)
+	}
+	local.do("POST", "/api/setup", setupBody())
+	folder.set = nil
+
+	// A signed-in phone sees the folder but can't change it.
+	phone := newClient(t, h)
+	phone.ip = "192.168.1.20"
+	phone.cookie = local.cookie
+	if _, s := phone.do("GET", "/api/session", ""); s["recipes_dir"] != "/home/jo/Recipes" || s["recipes_change"] != false || s["recipes_browse"] != false {
+		t.Fatalf("session on a phone = %v", s)
+	}
+	if rec, _ := phone.do("PUT", "/api/recipes-folder", change); rec.Code != http.StatusForbidden {
+		t.Fatalf("change from a phone: status %d", rec.Code)
+	}
+	if rec, _ := phone.do("POST", "/api/recipes-folder/browse", ""); rec.Code != http.StatusForbidden {
+		t.Fatalf("browse from a phone: status %d", rec.Code)
+	}
+	if len(folder.set) != 0 || folder.browsed != 0 {
+		t.Fatalf("a phone reached the folder: %+v", folder)
+	}
+
+	if _, s := local.do("GET", "/api/session", ""); s["recipes_change"] != true || s["recipes_browse"] != true {
+		t.Fatalf("session on the computer = %v", s)
+	}
+	if rec, out := local.do("POST", "/api/recipes-folder/browse", ""); rec.Code != http.StatusOK || out["recipes_dir"] != "/home/jo/Cooking" {
+		t.Fatalf("browse: %d %v", rec.Code, out)
+	}
+	if rec, out := local.do("PUT", "/api/recipes-folder", `{"recipes_dir":"relative"}`); rec.Code != http.StatusBadRequest || out["error"] == "" {
+		t.Fatalf("bad folder: %d %v", rec.Code, out)
+	}
+	if rec, out := local.do("PUT", "/api/recipes-folder", change); rec.Code != http.StatusOK || out["recipes_dir"] != "/home/jo/Cooking" {
+		t.Fatalf("change: %d %v", rec.Code, out)
+	}
+	if folder.current != "/home/jo/Cooking" {
+		t.Errorf("folder is %q", folder.current)
+	}
+}
+
+func TestContainerFolderCannotBeChanged(t *testing.T) {
+	c := newClient(t, New(testOptions(t)))
+	c.ip = "127.0.0.1"
+	c.do("POST", "/api/setup", setupBody())
+	if rec, _ := c.do("PUT", "/api/recipes-folder", `{"recipes_dir":"/srv"}`); rec.Code != http.StatusNotFound {
+		t.Fatalf("status %d", rec.Code)
+	}
+}
