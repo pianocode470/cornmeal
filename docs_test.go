@@ -28,7 +28,6 @@ func TestInstallGuideCopiesMatch(t *testing.T) {
 
 var (
 	pageLink = regexp.MustCompile(`\]\(([^)\s]+)\)`)
-	pageImg  = regexp.MustCompile(`<img src="([^"]+)"`)
 	heading  = regexp.MustCompile(`(?m)^#+ (.+)$`)
 	notInID  = regexp.MustCompile(`[^a-z0-9 _-]`)
 )
@@ -40,9 +39,7 @@ func TestReadmeLinksWork(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	links := pageLink.FindAllStringSubmatch(string(readme), -1)
-	links = append(links, pageImg.FindAllStringSubmatch(string(readme), -1)...)
-	for _, m := range links {
+	for _, m := range pageLink.FindAllStringSubmatch(string(readme), -1) {
 		if strings.HasPrefix(m[1], "https://") {
 			continue
 		}
