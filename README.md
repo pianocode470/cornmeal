@@ -6,11 +6,11 @@ No accounts, no cloud, no AI inside, and free to use. Your recipes stay on your 
 
 **[Download the latest version](https://github.com/pianocode470/cornmeal/releases/latest)** · [Install guide](INSTALL.md)
 
-![Cornmeal in a browser window on a computer: tonight's dinner on top, with recipe cards below](docs/screenshots/recipes.webp)
+![A recipe in a browser window on a computer, with the ingredients beside the steps](docs/screenshots/recipe.webp)
 
 ## What it does
 
-- **Reads your recipe PDFs.** Save a recipe from a website as a PDF, put it in the folder, and the title, photo, ingredients and steps are filled in for you. Your files are never changed, moved or deleted.
+- **Reads your recipe PDFs.** Save a recipe from a website as a PDF and put it in the folder, or pick several PDFs at once with **Browse** in the app. The title, photo, ingredients and steps are filled in for you. Your files are never changed, moved or deleted.
 - **Keeps recipes your way.** Edit anything, change the photo, rate with stars, search by name or ingredient, and make half, double or triple.
 - **Plans the week, or a Prep Day.** Drag recipes onto days, or collect them for one big batch cook with no date.
 - **Writes one grocery list.** Ingredients are added up across your recipes and shown the way a store sells them: "1 jar curry powder", with the 2 tbsp you need noted below.
@@ -18,11 +18,13 @@ No accounts, no cloud, no AI inside, and free to use. Your recipes stay on your 
 - **Cooks with you.** One big step at a time, then on to the next recipe.
 - **Shares with your household.** One password for the home, on every phone, tablet and computer.
 
-![A recipe in a browser window on a computer, with its ingredients doubled to 2×](docs/screenshots/recipe.webp)
+### Plan the week
 
-**The same web app, opened in a phone's browser** at the store, with the grocery list in store mode:
+![The week plan in a browser window on a computer, with recipes on every day](docs/screenshots/week-plan.webp)
 
-<img src="docs/screenshots/store-mode-phone.webp" width="240" alt="The grocery list in store mode in a phone's browser">
+### Shop from one list
+
+![The week's grocery list in a browser window on a computer, sorted by store section](docs/screenshots/groceries.webp)
 
 *The recipes and dishes in these pictures are made up.*
 
@@ -30,6 +32,7 @@ No accounts, no cloud, no AI inside, and free to use. Your recipes stay on your 
 
 - **Printing from a website?** Choose "Save as PDF", not "Microsoft Print to PDF", which leaves no text to read.
 - **Photos and scans** have no words to read, so the app tells you. [An AI of your own can turn them into a PDF Cornmeal reads](INSTALL.md#photos-scans-and-paper-recipes).
+- **Forgot the password?** You can choose a new one with a code that only shows on the computer or NAS it runs on. [Nothing is lost](INSTALL.md#forgot-the-password).
 - **It's new.** The Windows and Mac downloads aren't signed yet, so your computer warns you the first time. There is no phone app to install; phones open it in the browser.
 
 ## Install
