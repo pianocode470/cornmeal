@@ -14,6 +14,7 @@
 #      Whoever opens it first gets to, so don't put it on the internet yet.
 #
 # Update later with: docker compose pull && docker compose up -d
+# Forgot the password? docker compose exec cornmeal /cornmeal reset-password
 #
 # Rootless Podman: also uncomment "userns_mode: keep-id" below.
 # Fedora, RHEL and other SELinux systems: use the ":Z" volume lines below.

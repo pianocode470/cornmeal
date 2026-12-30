@@ -91,6 +91,7 @@ If port 8080 is already taken, add `CORNMEAL_PORT=8484` (or any free port) to `.
 #      Whoever opens it first gets to, so don't put it on the internet yet.
 #
 # Update later with: docker compose pull && docker compose up -d
+# Forgot the password? docker compose exec cornmeal /cornmeal reset-password
 #
 # Rootless Podman: also uncomment "userns_mode: keep-id" below.
 # Fedora, RHEL and other SELinux systems: use the ":Z" volume lines below.
@@ -278,6 +279,7 @@ cat > /boot/config/plugins/dockerMan/templates-user/my-cornmeal.xml <<'EOF'
   <Overview>Self-hosted recipe and meal prep app. Drop recipe PDFs into the recipes share and plan your week. After installing, open the app right away and choose your password, before making it reachable from the internet.</Overview>
   <Category>Tools: HomeAutomation:</Category>
   <WebUI>http://[IP]:[PORT:8080]/</WebUI>
+  <Icon>https://raw.githubusercontent.com/pianocode470/cornmeal/main/deploy/unraid/icon.png</Icon>
   <ExtraParams>--user 99:100 --read-only --cap-drop ALL --security-opt no-new-privileges</ExtraParams>
   <Config Name="Web port" Target="8080" Default="8484" Mode="tcp" Description="Port you open in the browser. Change it if 8484 is taken." Type="Port" Display="always" Required="true" Mask="false">8484</Config>
   <Config Name="Data" Target="/data" Default="/mnt/user/appdata/cornmeal/data" Mode="rw" Description="Database and nightly backups." Type="Path" Display="always" Required="true" Mask="false">/mnt/user/appdata/cornmeal/data</Config>
@@ -306,6 +308,12 @@ What each field means:
 | *Advanced:* Check for updates | `true` | Whether the app looks for new versions by itself, see [Updating](#updating) |
 | *Advanced:* Certificates | `/etc/ssl/certs` | Unraid's own certificates, for secure connections. No need to change |
 
+The template also gives the container its icon, which Unraid downloads once from this project's GitHub page. If you added Cornmeal before the template had one, open Docker > cornmeal > **Edit**, turn on **Advanced View**, paste this into **Icon URL** and click **Apply**:
+
+```
+https://raw.githubusercontent.com/pianocode470/cornmeal/main/deploy/unraid/icon.png
+```
+
 The template runs the container as `99:100` with a read-only file system and no extra Linux permissions (the **Extra Parameters** field, under Advanced View). Leave those as they are.
 
 ### Synology, QNAP and TrueNAS
@@ -328,6 +336,8 @@ The downloads aren't signed yet, so Windows and macOS warn about them the first 
 4. Windows asks once whether to let Cornmeal through the firewall. Allow it on **private networks** so phones on your Wi-Fi can reach it.
 
 Open it later from the Start menu (**Cornmeal**). Remove it from **Settings > Apps**.
+
+After updating from a version without an icon, Windows may keep showing the old, plain one until you sign out and back in.
 
 ### Mac
 
@@ -387,7 +397,36 @@ Then open `http://<address>:8080` right away and finish [setup](#first-time-setu
 1. Open the app's address in a browser (`http://<address>:8080`, or the port you chose).
 2. Name your household (kitchen) and choose the household password. You type it twice, and the eye button shows what you typed.
 
-Everyone in your home signs in with that one password. Each phone or computer then stays signed in, and **Settings** lists every device so you can sign out a lost one. There is no default password.
+Everyone in your home signs in with that one password. Each phone or computer then stays signed in, and **Settings** lists every device so you can sign out a lost one. There is no default password. If you forget yours, see [Forgot the password](#forgot-the-password).
+
+## Forgot the password
+
+You can choose a new one without losing anything: recipes, plans, lists and photos all stay. It takes a one-time code that only shows on the computer or NAS Cornmeal runs on, so someone who is just on your Wi-Fi can't do it.
+
+**Windows and Mac**
+
+1. On the computer Cornmeal is installed on, open **Cornmeal** from the Start menu or Applications. If it's signed in there, sign out in **Settings**.
+2. On the sign-in page, press **Forgot the password?**, then **Show me a code**. A small window shows the code.
+3. Type the code and your new password.
+
+**Docker, Podman and Unraid**
+
+1. Open a terminal on the machine (on Unraid, the **>_** button at the top; the container's own Console doesn't work, because the image has no shell) and run:
+
+   ```sh
+   docker exec cornmeal /cornmeal reset-password
+   ```
+
+   With Compose, run `docker compose exec cornmeal /cornmeal reset-password` in the folder with `compose.yaml`. With Podman, start with `podman` instead of `docker`. If your container has another name, use that instead of the first `cornmeal`.
+2. On any device, press **Forgot the password?** on the sign-in page, then type the code and your new password.
+
+**Linux without Docker**
+
+Run `cornmeal reset-password` as the user who installed Cornmeal, then type the code on the **Forgot the password?** page. If you [run the program directly](#run-the-program-directly), give the command the same `CORNMEAL_DATA_DIR` as the server.
+
+A code works once, for 15 minutes; getting a new one cancels the last. Devices that are signed in stay signed in, unless you tick **Sign out every other device too**.
+
+Anyone who can use the computer's own account, or open a terminal on the NAS, can do this. Don't give a code to someone who asks you for it.
 
 ## Adding recipes
 
@@ -532,4 +571,4 @@ Compose-only, in `.env`:
 
 **It asks me to sign in, but I never set it up.** Someone else on your network finished setup first. On a brand-new install, stop Cornmeal, delete the `cornmeal.db` files (`foodsday.db` on older installs) in its data folder, start it again and finish setup right away.
 
-**I forgot the household password.** Not something you can reset from the app yet. Ask in the repository's issues.
+**I forgot the household password.** See [Forgot the password](#forgot-the-password).

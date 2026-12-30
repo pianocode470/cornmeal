@@ -16,10 +16,10 @@ The app was called Foods Day until Dec 23, 2026. The code moved here from a repo
 ## Layout
 
 ```
-cmd/cornmeal/        main: serve, healthcheck, version subcommands
+cmd/cornmeal/        main: serve, healthcheck, version, reset-password subcommands
 internal/server/     HTTP handlers, middleware, config
 internal/db/         SQLite open, pragmas, migrations
-internal/auth/       household password, device sessions, rate limiter
+internal/auth/       household password, password reset codes, device sessions, rate limiter
 internal/backup/     nightly VACUUM INTO backups in <data>/backups, keeps 14
 internal/importer/   recipes folder watcher (PDFs only), app uploads (saved into the folder), file checks, SHA-256 fingerprints, copies in <data>/imports, Import now and progress (in memory)
 internal/pdftext/    reads the text layer of digital PDFs (ledongthuc/pdf), two-column aware; drops browser print headers, spots "Microsoft Print to PDF" files; photos.go finds the dish photo (no clear winner means none; raise photoFinderVersion in internal/importer/photos.go when it gets better)
@@ -31,15 +31,17 @@ internal/plan/       meal board: recipes on days or on "anytime" (no date, own g
 internal/quantity/   reads the amount and unit at the start of an ingredient line; scaling (fractions, plurals)
 internal/recipepage/ recipe pages: the strict PDF layout that the recipe prompt asks people's own AI for; says exactly why a page doesn't match
 internal/licenses/   embedded notices.json (generated, do not edit)
-web/                 embedded browser app (web/static); folder.js is the recipes folder in Settings; store.js + sw.js are store mode, which must keep working with the server unreachable; send.js moves a list from a computer to a phone; look.js + app.css are the look: six recipe colors, big names, photo.js shows and changes recipe photos, no stand-in dish pictures on recipes (art/ is only for empty screens); fonts/ holds Luckiest Guy
+web/                 embedded browser app (web/static); folder.js is the recipes folder in Settings; reset.js is "Forgot the password?"; store.js + sw.js are store mode, which must keep working with the server unreachable; send.js moves a list from a computer to a phone; look.js + app.css are the look: six recipe colors, big names, photo.js shows and changes recipe photos, no stand-in dish pictures on recipes (art/ is only for empty screens); fonts/ holds Luckiest Guy
 internal/update/     finds new versions in this repository's GitHub releases, checks the Ed25519 signature and SHA-256, downloads; computers update from Settings, containers are only told
 internal/desktop/    installs on a Windows, Mac or Linux computer without Docker: per-user folders, start at login (registry Run key / launchd agent / systemd user service)
 tools/licensecheck/  enforces DEPENDENCIES.md; generates licenses/ and notices
+tools/icon/          makes every icon file (browser tab, phones, Windows .syso, Mac .icns, Unraid) from the scoop drawings; edit those, never the results
 tools/updatetest/    real install, update and undone broken update on Windows, macOS and Linux (CI only: .github/workflows/update-test.yml)
 tools/release/       builds the computer downloads (Windows .exe, Mac .app zip with a universal binary, Linux tar.gz); .github/workflows/release.yml runs it on v* tags
 licenses/            license texts of shipped components (generated)
 DEPENDENCIES.md      the dependency register
 INSTALL.md           the install guide (Docker, Podman, Unraid, standalone, keys, settings); keep it current
+docs/screenshots/     the pictures in README.md
 deploy/unraid/        Unraid container template
 Dockerfile, compose.yaml, .github/workflows/ci.yml
 ```
@@ -79,6 +81,7 @@ The Go version lives in three places that must match: `go.mod`, `ARG GO_VERSION`
 - **Recipe text is untrusted**, whether a website or someone's AI wrote it: check it, escape it on display, never execute it.
 - **Web:** keep the strict Content-Security-Policy (no inline scripts or styles, no `unsafe-*`). Insert server data with `textContent` or the framework's escaping, never `innerHTML`. Unsafe methods are protected by `http.CrossOriginProtection`. Validate input on every endpoint. Request bodies are capped (1 MB default; raise it per handler only where needed).
 - **Sign-in (shared household login, decided Dec 17):** one shared household password per install, not per-person accounts; each device gets its own session listed under Settings and can be signed out. Argon2id (`internal/auth`), session tokens stored only as SHA-256 hashes, HttpOnly + SameSite=Lax cookies (Secure when TLS or `CORNMEAL_HTTPS=true`), rate-limited sign-in, sessions end after 90 idle days. No default password and no setup code (decided Dec 22): whoever opens a new install first chooses the password, so INSTALL.md must keep telling people to finish setup right away and before exposing it to the internet. Before setup, the recipes folder can only be seen or changed from the same computer. Every API except session, setup, sign-in, version, licenses and healthz requires a session. After setup, the folder can be changed in Settings, but only with a session and only from the same computer (`PUT /api/recipes-folder`). The one setup extra, `POST /api/setup/browse` (opens the computer's folder window to pick the recipes folder), works only before setup, only on computer installs, and only from the same computer (loopback `RemoteAddr` and a local `Host`).
+- **Forgotten password (Dec 30):** a new password needs a one-time code (15 minutes, stored only as a hash) that shows only on the computer or NAS itself: in a window on a Windows or Mac computer, or printed by `cornmeal reset-password`. Never send the code in an API answer or log it, and never accept "the request looks local" as proof by itself, because a proxy on the same computer looks local too.
 - **Updates:** never run a downloaded program unless its signed `update.json` checks out against the built-in key (`internal/update`). Never change how the key is worked out from the secret, `update.json`'s meaning, or the `version`, `install-update` and `apply-update` commands in a way older copies can't follow: installed copies would be stuck. The database must survive an update that is undone.
 - **Outbound fetches** (import from web address): block private and local addresses, cap size and time, never run page scripts.
 - **Logging:** structured JSON; never log query strings, bodies, headers, secrets or recipe contents.
@@ -100,6 +103,7 @@ The app does not call Claude or any other AI, and nothing about a recipe leaves 
 
 - Small pull requests, one idea each, that read well on a phone: short description in plain language, what changed, how it was tested.
 - **Keep INSTALL.md current (decided Dec 18).** Any change that touches installing, configuring, updating or running Cornmeal (new software or dependency the user installs, new or changed setting or environment variable, folder, port, image, compose file, Unraid template, installer or download, key handling) updates INSTALL.md in the same PR, plus the README summary if it changes. `docs_test.go` fails if the compose file or Unraid template copied into INSTALL.md drift from the real files.
+- **Keep the GitHub page current (decided Dec 30).** Before every finished release, check README.md, its pictures in `docs/screenshots` and the repository's About text against what that release does, and fix them in the release's PR. Describe only what is released. Pictures show made-up recipes only. The About text is: "Self-hosted recipe box and meal planner for home. Drop in recipe PDFs, plan meals, get one grocery list, cook step by step. No cloud, no AI."
 - Every PR has tests; CI must be green (gofmt, vet, tests with -race, license check, govulncheck, x86 + ARM image build with a smoke test).
 - The owner reviews and merges. Never merge, force-push main, or push to main directly.
 - Prefer clear, boring code over clever code. Comments explain why, not what.

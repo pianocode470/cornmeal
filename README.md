@@ -1,15 +1,39 @@
 # Cornmeal
 
-A self-hosted recipe and meal prep app: drop recipe PDFs in a folder, and they become editable recipes you can scale, plan into a week (or batch cook with Prep Day, no date needed), shop for with one combined grocery list (plan on your computer, then store mode keeps the list on your phone, even with no signal), and cook from step by step.
+**Your family's recipe box, on your own computer or NAS.** Drop recipe PDFs into a folder. Cornmeal turns them into recipes you can edit, scale, plan, shop for and cook from.
 
-This is an early build: an app that runs as one small container on a NAS, with first-time setup, a shared household sign-in, and a recipes folder it watches. Files dropped there are checked and fingerprinted so each is imported only once. PDFs with real words in them become recipes on your own machine, without AI (when printing a recipe from a website, choose "Save as PDF", not "Microsoft Print to PDF"). Photos and scans have no words to read, so the app says so; [people can turn them into a readable PDF](INSTALL.md#photos-scans-and-paper-recipes) with an AI of their own and the Cornmeal recipe prompt.
+No accounts, no cloud, no AI inside, and free to use. Your recipes stay on your own machine.
+
+**[Download the latest version](https://github.com/pianocode470/cornmeal/releases/latest)** · [Install guide](INSTALL.md)
+
+![Three phone screens: tonight's dinner on the home screen, a recipe with its photo, and the week's meal plan](docs/screenshots/recipes.webp)
+
+## What it does
+
+- **Reads your recipe PDFs.** Save a recipe from a website as a PDF, put it in the folder, and the title, photo, ingredients and steps are filled in for you. Your files are never changed, moved or deleted.
+- **Keeps recipes your way.** Edit anything, change the photo, rate with stars, search by name or ingredient, and make half, double or triple.
+- **Plans the week, or a Prep Day.** Drag recipes onto days, or collect them for one big batch cook with no date.
+- **Writes one grocery list.** Ingredients are added up across your recipes and shown the way a store sells them: "1 jar curry powder", with the 2 tbsp you need noted below.
+- **Goes to the store with you.** Store mode saves the list on your phone, so ticking things off needs no signal. Keep the page open, or [set up HTTPS](INSTALL.md#use-it-over-https) to close and reopen it anywhere.
+- **Cooks with you.** One big step at a time, then on to the next recipe.
+- **Shares with your household.** One password for the home, on every phone, tablet and computer.
+
+![Three phone screens: ingredients doubled to 2×, the grocery list in store mode, and one step in cooking mode](docs/screenshots/cooking.webp)
+
+*The recipes and dishes in these pictures are made up.*
+
+### Good to know
+
+- **Printing from a website?** Choose "Save as PDF", not "Microsoft Print to PDF", which leaves no text to read.
+- **Photos and scans** have no words to read, so the app tells you. [An AI of your own can turn them into a PDF Cornmeal reads](INSTALL.md#photos-scans-and-paper-recipes).
+- **It's new.** The Windows and Mac downloads aren't signed yet, so your computer warns you the first time. There are no phone apps yet; phones use it in the browser.
 
 ## Install
 
 **[INSTALL.md](INSTALL.md) has the full guide.** In short:
 
 - **NAS or home server, with Docker or Podman:** copy [`compose.yaml`](compose.yaml) into a folder with `data` and `recipes` folders, set `PUID`/`PGID` in `.env`, and run `docker compose up -d` (or `podman compose up -d`). See [Docker or Podman](INSTALL.md#docker-or-podman), with steps for [Podman](INSTALL.md#podman), [Unraid](INSTALL.md#unraid) and [Synology, QNAP and TrueNAS](INSTALL.md#synology-qnap-and-truenas).
-- **A Windows, Mac or Linux computer, no Docker:** download it from the **Releases** page and open it. It installs itself for your user and starts when you sign in. See [Standalone install](INSTALL.md#standalone-install-no-docker).
+- **A Windows, Mac or Linux computer, no Docker:** download it from the [Releases page](https://github.com/pianocode470/cornmeal/releases/latest) and open it. It installs itself for your user and starts when you sign in. See [Standalone install](INSTALL.md#standalone-install-no-docker).
 
 Then open `http://<address>:8080` right away and choose your household password, before the server can be reached from the internet ([First-time setup](INSTALL.md#first-time-setup)). The guide also has the [Unraid template](INSTALL.md#unraid) ready to paste, a fully commented compose file, [photos and scans](INSTALL.md#photos-scans-and-paper-recipes), HTTPS, updates, backups and every setting.
 

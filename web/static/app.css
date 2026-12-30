@@ -280,6 +280,11 @@ h1 { font-size: 2rem; line-height: 1.05; margin: 0 0 0.5rem; }
 .inline-form { margin: 0.5rem 0 1rem; }
 .inline-form summary { min-height: 44px; line-height: 44px; cursor: pointer; }
 .inline-form details p { margin: 0; }
+.form .check { display: flex; align-items: center; gap: 0.75rem; min-height: 46px; cursor: pointer; }
+.form .check input { flex: none; width: 24px; height: 24px; min-height: 0; padding: 0; accent-color: var(--accent); }
+.form .check .hint { display: block; }
+.after-form { margin: 0.75rem 0 -0.5rem; }
+.command { display: block; padding: 0.8rem 1.1rem; border-radius: 20px; background: var(--bg); overflow-wrap: anywhere; user-select: all; }
 .choice { border: 0; border-radius: 24px; background: var(--card); margin: 0; padding: 0.6rem 1.2rem; }
 .choice legend { float: left; width: 100%; padding: 0.3rem 0; color: var(--muted); font-size: 0.95rem; }
 .choice label { clear: both; display: flex; align-items: center; gap: 0.75rem; min-height: 46px; font-weight: 600; cursor: pointer; }

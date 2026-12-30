@@ -20,9 +20,12 @@ const (
 	maxAuthBodySize = 16 << 10
 )
 
-// authHandlers serves setup, sign-in, sign-out and the device list.
+// authHandlers serves setup, sign-in, password resets, sign-out and the
+// device list.
 type authHandlers struct {
-	opts Options
+	opts         Options
+	resetLimiter *auth.Limiter
+	codeWindow   codeWindow
 }
 
 func (a *authHandlers) register(mux *http.ServeMux) {
@@ -32,6 +35,8 @@ func (a *authHandlers) register(mux *http.ServeMux) {
 	mux.HandleFunc("PUT /api/recipes-folder", a.requireSession(a.changeRecipesFolder))
 	mux.HandleFunc("POST /api/recipes-folder/browse", a.requireSession(a.browseRecipesAgain))
 	mux.HandleFunc("POST /api/signin", a.signIn)
+	mux.HandleFunc("POST /api/password-reset/code", a.showResetCode)
+	mux.HandleFunc("POST /api/password-reset", a.resetPassword)
 	mux.HandleFunc("POST /api/signout", a.signOut)
 	mux.HandleFunc("GET /api/devices", a.requireSession(a.devices))
 	mux.HandleFunc("DELETE /api/devices/{id}", a.requireSession(a.revokeDevice))
@@ -83,6 +88,8 @@ func (a *authHandlers) session(w http.ResponseWriter, r *http.Request) {
 			out["recipes_change"] = here
 			out["recipes_browse"] = here && a.opts.RecipesFolder.CanBrowse()
 		}
+	} else if !need {
+		out["password_reset"] = a.resetWay(r) // where to get a code, for "Forgot the password?"
 	}
 	writeJSON(w, http.StatusOK, out)
 }

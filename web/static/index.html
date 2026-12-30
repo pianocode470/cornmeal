@@ -6,6 +6,10 @@
   <meta name="color-scheme" content="light dark">
   <meta name="theme-color" content="#ff9dbb">
   <title>Cornmeal</title>
+  <link rel="icon" href="/favicon.ico" sizes="16x16 32x32 48x48">
+  <link rel="icon" href="/icons/icon-192.png" type="image/png" sizes="192x192">
+  <link rel="apple-touch-icon" href="/icons/apple-touch.png">
+  <link rel="manifest" href="/manifest.json">
   <link rel="preload" as="font" type="font/woff2" href="/fonts/luckiest-guy.woff2" crossorigin>
   <link rel="stylesheet" href="/app.css">
   <script src="/look.js" defer></script>
@@ -17,6 +21,7 @@
   <script src="/cook.js" defer></script>
   <script src="/update.js" defer></script>
   <script src="/folder.js" defer></script>
+  <script src="/reset.js" defer></script>
   <script src="/app.js" defer></script>
 </head>
 <body data-field="0">
@@ -87,7 +92,7 @@
         <div class="field">
           <label for="setup-password-again"><span>Type the password again <span class="required">Required</span></span></label>
           <div class="password">
-            <input id="setup-password-again" type="password" autocomplete="new-password" autocapitalize="none" spellcheck="false" required>
+            <input id="setup-password-again" class="password-again" type="password" autocomplete="new-password" autocapitalize="none" spellcheck="false" required>
             <button type="button" class="eye" data-shows="setup-password-again" aria-label="Show password" aria-pressed="false">
               <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
                 <path d="M2 12c3-5 6-7 10-7s7 2 10 7c-3 5-6 7-10 7s-7-2-10-7z"/><circle cx="12" cy="12" r="3"/><path class="eye-slash" d="M4 20L20 4"/>
@@ -135,6 +140,74 @@
         <p class="error" role="alert" hidden></p>
         <button type="submit" class="button">Sign in</button>
       </form>
+      <p class="after-form"><a class="back-link" href="#/forgot">Forgot the password?</a></p>
+    </section>
+  </main>
+
+  <main id="forgot" class="view" hidden>
+    <section class="card">
+      <h1>Choose a new password</h1>
+      <p>Your recipes, plans and lists all stay.</p>
+      <div id="forgot-here">
+        <p>Cornmeal shows a code in a small window on this computer, to make sure it's really someone at home.</p>
+        <button id="forgot-show" type="button" class="button button-quiet">Show me a code</button>
+        <p id="forgot-status" class="hint" role="status" hidden></p>
+      </div>
+      <div id="forgot-computer">
+        <p>This has to be done on the computer Cornmeal is installed on:</p>
+        <ol>
+          <li>On that computer, open <strong>Cornmeal</strong> from the Start menu (Windows) or Applications (Mac).</li>
+          <li>If it's signed in, sign out in Settings.</li>
+          <li>Press <strong>Forgot the password?</strong> there.</li>
+        </ol>
+        <p>Then come back here and sign in with the new password.</p>
+      </div>
+      <div id="forgot-container">
+        <p>First get a code from the machine Cornmeal runs on. Open a terminal there (on Unraid, the <strong>&gt;_</strong> button at the top) and run:</p>
+        <p><code class="command">docker exec cornmeal /cornmeal reset-password</code></p>
+        <p class="hint">If your container has another name, use that instead of the first “cornmeal”. With Podman, start with “podman”.</p>
+      </div>
+      <div id="forgot-terminal">
+        <p>First get a code from the computer Cornmeal runs on. Open a terminal there and run:</p>
+        <p><code class="command">cornmeal reset-password</code></p>
+      </div>
+      <form id="forgot-form" class="form" novalidate>
+        <label>Code
+          <input id="forgot-code" name="code" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="20" placeholder="ABCD-EFGH" required>
+        </label>
+        <div class="field">
+          <label for="forgot-password">New household password</label>
+          <div class="password">
+            <input id="forgot-password" name="password" type="password" autocomplete="new-password" autocapitalize="none" spellcheck="false" minlength="10" aria-describedby="forgot-password-hint" required>
+            <button type="button" class="eye" data-shows="forgot-password" aria-label="Show password" aria-pressed="false">
+              <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+                <path d="M2 12c3-5 6-7 10-7s7 2 10 7c-3 5-6 7-10 7s-7-2-10-7z"/><circle cx="12" cy="12" r="3"/><path class="eye-slash" d="M4 20L20 4"/>
+              </svg>
+            </button>
+          </div>
+          <span id="forgot-password-hint" class="hint">At least 10 characters. Everyone in your home uses this one password.</span>
+        </div>
+        <div class="field">
+          <label for="forgot-password-again">Type the password again</label>
+          <div class="password">
+            <input id="forgot-password-again" class="password-again" type="password" autocomplete="new-password" autocapitalize="none" spellcheck="false" required>
+            <button type="button" class="eye" data-shows="forgot-password-again" aria-label="Show password" aria-pressed="false">
+              <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+                <path d="M2 12c3-5 6-7 10-7s7 2 10 7c-3 5-6 7-10 7s-7-2-10-7z"/><circle cx="12" cy="12" r="3"/><path class="eye-slash" d="M4 20L20 4"/>
+              </svg>
+            </button>
+          </div>
+        </div>
+        <label class="check"><input id="forgot-all" type="checkbox"> <span>Sign out every other device too
+          <span class="hint">Tick this if someone outside your home may know the old password.</span></span>
+        </label>
+        <label>Name this device
+          <input name="device_name" maxlength="60" required>
+        </label>
+        <p class="error" role="alert" hidden></p>
+        <button type="submit" class="button">Save and sign in</button>
+      </form>
+      <p class="after-form"><a class="back-link" href="#/">Back to sign in</a></p>
     </section>
   </main>
 

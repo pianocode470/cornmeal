@@ -67,12 +67,14 @@ func run(args []string, stdout, stderr io.Writer) int {
 	case "version":
 		fmt.Fprintln(stdout, version)
 		return 0
+	case "reset-password":
+		return resetPassword(stdout, stderr)
 	case "apply-update", "install-update":
 		return updateCommand(cmd, stderr) // used by the app itself, see internal/desktop/update.go
 	case "launch", "install", "uninstall", "open":
 		return desktopCommand(cmd, stdout, stderr)
 	default:
-		fmt.Fprintf(stderr, "unknown command %q (want serve, install, uninstall, open, healthcheck or version)\n", cmd)
+		fmt.Fprintf(stderr, "unknown command %q (want serve, install, uninstall, open, reset-password, healthcheck or version)\n", cmd)
 		return 2
 	}
 }
@@ -100,6 +102,59 @@ func desktopCommand(cmd string, stdout, stderr io.Writer) int {
 		return 1
 	}
 	return 0
+}
+
+// resetPassword prints a one-time code for choosing a new household password.
+// Being able to run this program where the data is shows that the person has
+// the computer or NAS itself, not just its network. The server, which may be
+// running at the same time, reads the code from the database.
+func resetPassword(stdout, stderr io.Writer) int {
+	code, err := newResetCode(resetDataDir())
+	text := "Cornmeal could not make a reset code: "
+	if err != nil {
+		text += err.Error()
+		fmt.Fprintln(stderr, text)
+	} else {
+		text = server.ResetCodeMessage(code)
+		fmt.Fprintln(stdout, text)
+	}
+	if desktopBuild == "true" {
+		desktop.ShowMessage(text) // it may not have been run from a terminal
+	}
+	if err != nil {
+		return 1
+	}
+	return 0
+}
+
+// resetDataDir is the data folder of the Cornmeal to reset: the installed
+// one on a computer, otherwise the one "serve" would use.
+func resetDataDir() string {
+	if desktopBuild == "true" && server.Setting("CORNMEAL_DATA_DIR") == "" {
+		if paths, err := desktop.DefaultPaths(); err == nil {
+			if _, found, err := desktop.LoadSettings(paths.Home); err == nil && found {
+				return paths.Data
+			}
+		}
+	}
+	return server.ConfigFromEnv().DataDir
+}
+
+func newResetCode(dataDir string) (string, error) {
+	// Opening the database would create a new, empty one in a wrong folder.
+	if _, err := os.Stat(db.File(dataDir)); err != nil {
+		return "", fmt.Errorf("its database isn't in the folder %q. Run this where Cornmeal runs, with the same settings", dataDir)
+	}
+	database, err := db.Open(context.Background(), dataDir)
+	if err != nil {
+		return "", err
+	}
+	defer database.Close()
+	code, err := auth.NewStore(database.DB).NewResetCode(context.Background())
+	if errors.Is(err, auth.ErrNotSetUp) {
+		return "", errors.New("it isn't set up yet, so there is no password to reset. Open the app to choose one")
+	}
+	return code, err
 }
 
 // updateCommand runs one half of an update. It has no window or terminal, so
@@ -238,6 +293,12 @@ func serve(stdout io.Writer, installed *desktop.Paths) int {
 			log.Info("watching the recipes folder", "dir", dir, "every_seconds", int(cfg.ScanInterval.Seconds()))
 		})
 	}
+	// On a Windows or Mac computer a forgotten password is reset with a code
+	// shown on its own screen.
+	var showOnScreen func(string)
+	if installed != nil && desktop.CanShowMessage() {
+		showOnScreen = desktop.ShowMessage
+	}
 	updates := newUpdates(cfg, installed, backups, log)
 
 	srv := &http.Server{
@@ -249,6 +310,8 @@ func serve(stdout io.Writer, installed *desktop.Paths) int {
 			Auth:          store,
 			Limiter:       auth.NewLimiter(5, 50, 15*time.Minute),
 			RecipesFolder: recipesFolder,
+			ShowOnScreen:  showOnScreen,
+			Container:     cfg.Container,
 			HTTPS:         cfg.HTTPS,
 			Backups:       backups,
 			Recipes:       recipeStore,

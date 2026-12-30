@@ -2,7 +2,7 @@
 // Server data is always inserted with textContent, never innerHTML.
 "use strict";
 
-const views = ["loading", "setup", "signin", "home", "recipe", "plan", "shop", "store", "cook", "settings", "about"];
+const views = ["loading", "setup", "signin", "forgot", "home", "recipe", "plan", "shop", "store", "cook", "settings", "about"];
 let state = { setup_needed: false, signed_in: false };
 let licensesLoaded = false;
 let reachable = false; // the server has answered since this page opened
@@ -50,7 +50,11 @@ function route() {
     }
     return show("about");
   }
-  if (!state.signed_in) return show("signin");
+  if (!state.signed_in) {
+    if (path !== "/forgot") return show("signin");
+    drawForgot(state);
+    return show("forgot");
+  }
   if (path === "/settings") {
     document.getElementById("kitchen-input").value = state.household_name || "";
     document.getElementById("kitchen-status").hidden = true;
@@ -208,7 +212,7 @@ for (const eye of document.querySelectorAll(".eye")) {
 // checkPasswordAgain catches a typo before it becomes the household's
 // password. The second box has no name, so it is never sent.
 function checkPasswordAgain(form) {
-  const again = form.querySelector("#setup-password-again");
+  const again = form.querySelector(".password-again");
   if (!again || again.value === form.elements.password.value) return "";
   again.setAttribute("aria-invalid", "true");
   again.focus();
@@ -229,7 +233,9 @@ function requireFields(form) {
   return "Fill in the boxes outlined in red.";
 }
 
-function wireForm(id, path) {
+// wireForm sends a form that ends in being signed in. body can change what
+// is sent.
+function wireForm(id, path, body = (fields) => fields) {
   const form = document.getElementById(id);
   const error = form.querySelector(".error");
   const button = form.querySelector('button[type="submit"]');
@@ -245,7 +251,7 @@ function wireForm(id, path) {
     }
     button.disabled = true;
     try {
-      await api("POST", path, Object.fromEntries(new FormData(form)));
+      await api("POST", path, body(Object.fromEntries(new FormData(form))));
       form.reset();
       form.querySelectorAll(".eye").forEach((eye) => showPassword(eye, false));
       form.elements.device_name.value = guessDeviceName();
@@ -870,6 +876,7 @@ document.getElementById("upload-input").addEventListener("change", (e) => {
 
 wireForm("setup-form", "/api/setup");
 wireForm("signin-form", "/api/signin");
+wireForm("forgot-form", "/api/password-reset", (fields) => ({ ...fields, sign_out_all: document.getElementById("forgot-all").checked }));
 window.addEventListener("hashchange", route);
 if (location.hash === "#/store") route(); // no need to wait for the server
 connect().catch(() => {

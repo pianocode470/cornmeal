@@ -39,6 +39,12 @@ type Options struct {
 	// Only computer installs have one; it is nil in a container, where the
 	// folder is the /recipes mount.
 	RecipesFolder RecipesFolder
+	// ShowOnScreen shows a message in a window on the computer the server
+	// runs on and waits until it is closed. It is nil where there is no
+	// screen, such as in a container.
+	ShowOnScreen func(text string)
+	// Container says the app runs from its container image.
+	Container bool
 	// HTTPS marks session cookies Secure even when TLS ends at a proxy.
 	HTTPS bool
 	// Backups lists the database backups. It may be nil in tests.
@@ -123,7 +129,7 @@ func New(opts Options) http.Handler {
 		w.Write(licenses.JSON())
 	})
 
-	ah := &authHandlers{opts: opts}
+	ah := &authHandlers{opts: opts, resetLimiter: auth.NewLimiter(5, 50, 15*time.Minute)}
 	ah.register(mux)
 	ah.registerRecipes(mux)
 	ah.registerPhotos(mux)
