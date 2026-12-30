@@ -1,12 +1,12 @@
 # Cornmeal
 
-**Your family's recipe box, on your own computer or NAS.** Drop recipe PDFs into a folder. Cornmeal turns them into recipes you can edit, scale, plan, shop for and cook from.
+**Your family's recipe box: a web app that runs on your own computer or NAS.** Open it in the browser on any computer, tablet or phone at home. Drop recipe PDFs into a folder, and Cornmeal turns them into recipes you can edit, scale, plan, shop for and cook from.
 
 No accounts, no cloud, no AI inside, and free to use. Your recipes stay on your own machine.
 
 **[Download the latest version](https://github.com/pianocode470/cornmeal/releases/latest)** · [Install guide](INSTALL.md)
 
-![Three phone screens: tonight's dinner on the home screen, a recipe with its photo, and the week's meal plan](docs/screenshots/recipes.webp)
+![Cornmeal in a browser window on a computer: tonight's dinner on top, with recipe cards below](docs/screenshots/recipes.webp)
 
 ## What it does
 
@@ -18,7 +18,11 @@ No accounts, no cloud, no AI inside, and free to use. Your recipes stay on your 
 - **Cooks with you.** One big step at a time, then on to the next recipe.
 - **Shares with your household.** One password for the home, on every phone, tablet and computer.
 
-![Three phone screens: ingredients doubled to 2×, the grocery list in store mode, and one step in cooking mode](docs/screenshots/cooking.webp)
+![A recipe in a browser window on a computer, with its ingredients doubled to 2×](docs/screenshots/recipe.webp)
+
+**The same web app, opened in a phone's browser** at the store, with the grocery list in store mode:
+
+<img src="docs/screenshots/store-mode-phone.webp" width="240" alt="The grocery list in store mode in a phone's browser">
 
 *The recipes and dishes in these pictures are made up.*
 
@@ -26,7 +30,7 @@ No accounts, no cloud, no AI inside, and free to use. Your recipes stay on your 
 
 - **Printing from a website?** Choose "Save as PDF", not "Microsoft Print to PDF", which leaves no text to read.
 - **Photos and scans** have no words to read, so the app tells you. [An AI of your own can turn them into a PDF Cornmeal reads](INSTALL.md#photos-scans-and-paper-recipes).
-- **It's new.** The Windows and Mac downloads aren't signed yet, so your computer warns you the first time. There are no phone apps yet; phones use it in the browser.
+- **It's new.** The Windows and Mac downloads aren't signed yet, so your computer warns you the first time. There is no phone app to install; phones open it in the browser.
 
 ## Install
 

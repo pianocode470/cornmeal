@@ -87,7 +87,7 @@ func (c *client) do(method, path, body string) (*httptest.ResponseRecorder, map[
 func newClient(t *testing.T, h http.Handler) *client { return &client{t: t, h: h} }
 
 func setupBody() string {
-	return `{"household_name":"The Kitchen","password":"long-enough-pw","device_name":"John's phone"}`
+	return `{"household_name":"The Kitchen","password":"long-enough-pw","device_name":"Kitchen phone"}`
 }
 
 func TestSetupFlow(t *testing.T) {

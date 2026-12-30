@@ -172,8 +172,8 @@ func TestReleaseMustFollowThePreviousKey(t *testing.T) {
 
 func TestUpdatesNeedARealVersionAndRepository(t *testing.T) {
 	for _, o := range []options{
-		{version: "ci", updates: "john/app"},
-		{version: "v1.0.0", updates: "john/app -X main.version=evil"},
+		{version: "ci", updates: "example/app"},
+		{version: "v1.0.0", updates: "example/app -X main.version=evil"},
 		{version: "v1.0.0", updates: "not a repo"},
 	} {
 		o.out = t.TempDir()

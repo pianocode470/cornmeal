@@ -84,11 +84,11 @@ func newGitHub(t *testing.T) *pretendGitHub {
 	g := &pretendGitHub{t: t, key: testKey(t, "a"), files: map[string][]byte{}}
 	g.srv = httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		g.hits.Add(1)
-		if r.URL.Path == "/repos/john/app/releases" {
+		if r.URL.Path == "/repos/example/app/releases" {
 			json.NewEncoder(w).Encode(g.releases)
 			return
 		}
-		b, ok := g.files[strings.TrimPrefix(r.URL.Path, "/john/app/releases/download/")]
+		b, ok := g.files[strings.TrimPrefix(r.URL.Path, "/example/app/releases/download/")]
 		if !ok {
 			http.NotFound(w, r)
 			return
@@ -100,7 +100,7 @@ func newGitHub(t *testing.T) *pretendGitHub {
 }
 
 func (g *pretendGitHub) source() *Source {
-	return NewSource(g.srv.URL+"/john/app", PublicKey(testKey(g.t, "a")))
+	return NewSource(g.srv.URL+"/example/app", PublicKey(testKey(g.t, "a")))
 }
 
 // publish adds a release whose program is a script that prints says.
@@ -210,7 +210,7 @@ func TestInstallDownloadsChecksAndHandsOver(t *testing.T) {
 	if err := m.Check(context.Background()); err != nil {
 		t.Fatal(err)
 	}
-	if info := m.Info(); info.Available != "v1.1.0" || info.How != BySelf || !strings.HasSuffix(info.Page, "/john/app/releases/tag/v1.1.0") {
+	if info := m.Info(); info.Available != "v1.1.0" || info.How != BySelf || !strings.HasSuffix(info.Page, "/example/app/releases/tag/v1.1.0") {
 		t.Fatalf("info %+v", info)
 	}
 	if err := m.Install(); err != nil {
