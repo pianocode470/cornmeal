@@ -342,7 +342,8 @@ h1 { font-size: 2rem; line-height: 1.05; margin: 0 0 0.5rem; }
 .adding { margin-top: 2rem; }
 .adding p { margin: 0 0 0.75rem; }
 .adding .hint { margin-top: 0.75rem; }
-#upload-status { margin: 0.5rem 0; }
+#upload-status { margin: 0.5rem 0; white-space: pre-line; overflow-wrap: anywhere; }
+.adding .upload:has(:disabled) { opacity: 0.55; }
 
 .recipe-bands { list-style: none; margin: 0.4rem calc(50% - 50vw) 0; padding: 0; }
 .recipe-bands li { position: relative; overflow: clip; background: var(--field); color: var(--ink); }

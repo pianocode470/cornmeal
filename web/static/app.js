@@ -367,7 +367,7 @@ async function loadRecipes() {
     if (data.recipes.length === 0) {
       status.textContent = q
         ? `No recipes match “${q}”. Try part of a word, an ingredient, or a step.`
-        : "No recipes yet. Tap + to add a recipe PDF, or drop PDFs into your recipes folder and tap “Import now”.";
+        : "No recipes yet. Tap + to add a recipe PDF, or use “Browse…” below to pick several.";
       status.hidden = false;
       return;
     }
@@ -783,49 +783,6 @@ document.getElementById("kitchen-form").addEventListener("submit", async (e) => 
   }
 });
 
-// uploadPDF sends a chosen PDF. The server checks it, saves a copy into
-// the recipes folder and reads it right away when it can.
-async function uploadPDF(file) {
-  const status = document.getElementById("upload-status");
-  const input = document.getElementById("upload-input");
-  status.hidden = false;
-  status.className = "muted";
-  if (file.size > 50 * 1024 * 1024) {
-    status.textContent = "That PDF is larger than 50 MB.";
-    status.className = "error";
-    return;
-  }
-  status.hidden = true;
-  uploading = true;
-  showProgress(`Importing ${file.name}…`);
-  input.disabled = true;
-  const form = new FormData();
-  form.append("file", file);
-  try {
-    const res = await fetch("/api/imports", { method: "POST", body: form, credentials: "same-origin" });
-    let data = {};
-    try { data = await res.json(); } catch { /* empty body */ }
-    if (!res.ok) throw new Error(data.error || "The import didn't work. Please try again.");
-    if (data.recipe_id) {
-      status.textContent = "Recipe added.";
-      location.hash = `#/recipe/${encodeURIComponent(data.recipe_id)}`;
-    } else {
-      status.textContent = data.reason || "No recipe could be read from that PDF.";
-      status.className = "error";
-      loadFiles();
-    }
-  } catch (err) {
-    status.textContent = err.message;
-    status.className = "error";
-  } finally {
-    uploading = false;
-    showProgress("");
-    status.hidden = false;
-    input.disabled = false;
-    input.value = "";
-  }
-}
-
 async function loadVersion() {
   try {
     const data = await api("GET", "/api/version");
@@ -869,10 +826,9 @@ async function loadLicenses() {
   }
 }
 
-document.getElementById("upload-input").addEventListener("change", (e) => {
-  const file = e.target.files[0];
-  if (file) uploadPDF(file);
-});
+for (const id of UPLOAD_INPUTS) {
+  document.getElementById(id).addEventListener("change", (e) => uploadPDFs([...e.target.files]));
+}
 
 wireForm("setup-form", "/api/setup");
 wireForm("signin-form", "/api/signin");

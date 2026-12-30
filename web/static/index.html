@@ -22,6 +22,7 @@
   <script src="/update.js" defer></script>
   <script src="/folder.js" defer></script>
   <script src="/reset.js" defer></script>
+  <script src="/upload.js" defer></script>
   <script src="/signout.js" defer></script>
   <script src="/app.js" defer></script>
 </head>
@@ -249,7 +250,7 @@
       <label class="visually-hidden" for="find-input">Search recipes</label>
       <span class="find-box"><svg class="icon" aria-hidden="true"><use href="#icon-search"/></svg><input id="find-input" type="search" placeholder="Search recipes" autocomplete="off" maxlength="200" enterkeyhint="search"></span>
       <label class="button round upload-button">
-        <input id="upload-input" type="file" accept="application/pdf,.pdf" class="visually-hidden">
+        <input id="upload-input" type="file" accept="application/pdf,.pdf" multiple class="visually-hidden">
         <svg class="icon" aria-hidden="true"><use href="#icon-plus"/></svg><span class="visually-hidden">Add a recipe PDF</span>
       </label>
     </form>
@@ -280,8 +281,11 @@
     </section>
     <section class="adding" aria-labelledby="adding-title">
       <h2 id="adding-title" class="section-title">Adding recipes</h2>
-      <p>Tap + for a PDF on this device, or drop PDFs into your recipes folder. Import now checks that folder right away.</p>
-      <button id="import-now" type="button" class="button button-quiet">Import now</button>
+      <p>Browse picks recipe PDFs from this device and saves a copy of each in your recipes folder. Import now checks that folder for new PDFs right away.</p>
+      <div class="button-row">
+        <label class="button upload"><input id="browse-input" type="file" accept="application/pdf,.pdf" multiple class="visually-hidden">Browse…</label>
+        <button id="import-now" type="button" class="button button-quiet">Import now</button>
+      </div>
       <p class="hint">Printing a recipe from a website? Choose <strong>Save as PDF</strong> as the printer, not Microsoft Print to PDF, so Cornmeal can read the words.</p>
     </section>
     <p class="muted footnote">Version <span id="version">…</span></p>
