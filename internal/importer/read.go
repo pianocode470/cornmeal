@@ -46,7 +46,7 @@ func (w *Watcher) readWaiting(ctx context.Context, household int64) error {
 
 // readerVersion goes up whenever pdftext or recipeparse gets better at
 // reading PDFs, so recipes read by an older version are read again.
-const readerVersion = 2
+const readerVersion = 3 // 3: whole web pages saved with Ctrl+P
 
 // rereadOutdated reads recipes from an older version of the reader
 // again, from the app's own copy of the PDF, and keeps what people changed
