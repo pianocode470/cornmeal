@@ -393,6 +393,10 @@ func TestLaunchdService(t *testing.T) {
 	if _, err := os.Stat(filepath.Join(home, "Applications", macAppName, "Contents", "Info.plist")); err != nil {
 		t.Errorf("Info.plist: %v", err)
 	}
+	icon, err := os.ReadFile(filepath.Join(home, "Applications", macAppName, "Contents", "Resources", MacIconFile))
+	if err != nil || !bytes.HasPrefix(icon, []byte("icns")) {
+		t.Errorf("the app has no icon: %v", err)
+	}
 	agent, err := os.ReadFile(filepath.Join(home, "Library", "LaunchAgents", launchdLabel+".plist"))
 	if err != nil || !strings.Contains(string(agent), "<string>--desktop</string>") {
 		t.Errorf("launch agent: %v\n%s", err, agent)

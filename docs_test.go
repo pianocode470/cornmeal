@@ -5,6 +5,7 @@ package docs_test
 
 import (
 	"os"
+	"regexp"
 	"strings"
 	"testing"
 )
@@ -23,4 +24,47 @@ func TestInstallGuideCopiesMatch(t *testing.T) {
 			t.Errorf("INSTALL.md does not contain the current %s; paste the file into the guide again", name)
 		}
 	}
+}
+
+var (
+	pageLink = regexp.MustCompile(`\]\(([^)\s]+)\)`)
+	heading  = regexp.MustCompile(`(?m)^#+ (.+)$`)
+	notInID  = regexp.MustCompile(`[^a-z0-9 _-]`)
+)
+
+// README.md is the project's front page, so a link or picture that leads
+// nowhere is the first thing a visitor would see.
+func TestReadmeLinksWork(t *testing.T) {
+	readme, err := os.ReadFile("README.md")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, m := range pageLink.FindAllStringSubmatch(string(readme), -1) {
+		if strings.HasPrefix(m[1], "https://") {
+			continue
+		}
+		name, id, _ := strings.Cut(m[1], "#")
+		if name == "" {
+			name = "README.md"
+		}
+		b, err := os.ReadFile(name)
+		if err != nil {
+			t.Errorf("README.md links to %s, which can't be read: %v", m[1], err)
+			continue
+		}
+		if id != "" && !hasHeading(string(b), id) {
+			t.Errorf("README.md links to %s, but %s has no such heading", m[1], name)
+		}
+	}
+}
+
+// hasHeading says whether a page has the heading GitHub names id.
+func hasHeading(page, id string) bool {
+	for _, h := range heading.FindAllStringSubmatch(page, -1) {
+		text := notInID.ReplaceAllString(strings.ToLower(h[1]), "")
+		if strings.ReplaceAll(text, " ", "-") == id {
+			return true
+		}
+	}
+	return false
 }

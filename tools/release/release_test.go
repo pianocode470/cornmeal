@@ -91,6 +91,9 @@ func TestMacZipLayout(t *testing.T) {
 	if _, ok := modes["Cornmeal.app/Contents/Info.plist"]; !ok {
 		t.Errorf("no Info.plist in %v", modes)
 	}
+	if _, ok := modes["Cornmeal.app/Contents/Resources/Cornmeal.icns"]; !ok {
+		t.Errorf("no icon in %v", modes)
+	}
 }
 
 func TestLinuxTarballLayout(t *testing.T) {

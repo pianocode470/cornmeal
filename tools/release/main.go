@@ -317,6 +317,8 @@ func writeMacZip(path string, program []byte, version string) error {
 		{macApp + "Contents/Info.plist", 0o644, []byte(desktop.InfoPlist(version))},
 		{macApp + "Contents/MacOS/", os.ModeDir | 0o755, nil},
 		{macProgram, 0o755, program},
+		{macApp + "Contents/Resources/", os.ModeDir | 0o755, nil},
+		{macApp + "Contents/Resources/" + desktop.MacIconFile, 0o644, desktop.MacIcon},
 	}
 	for _, e := range entries {
 		if err := add(e.name, e.mode, e.data); err != nil {

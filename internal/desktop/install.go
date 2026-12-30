@@ -253,3 +253,7 @@ func (in *Installer) Fail(err error) {
 // ShowMessage shows text in a window on Windows and macOS. main uses it for
 // errors that happen before an Installer exists.
 func ShowMessage(text string) { showMessage(text) }
+
+// CanShowMessage says whether ShowMessage has a window to show. The systems
+// that have one are the same ones that have a folder window.
+func CanShowMessage() bool { return canBrowse }

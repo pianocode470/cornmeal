@@ -134,7 +134,8 @@ func (s *Store) SignIn(ctx context.Context, password, deviceName string) (token 
 }
 
 // StartSession creates a session for a household without a password check.
-// Only setup (which just set the password) and SignIn call it.
+// Only setup and a password reset (which just set the password) and SignIn
+// call it.
 func (s *Store) StartSession(ctx context.Context, householdID int64, deviceName string) (string, Session, error) {
 	token := rand.Text() + rand.Text() // two 26-char values: 256 bits
 	now := s.now().UTC()
