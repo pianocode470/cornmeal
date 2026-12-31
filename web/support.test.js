@@ -1,4 +1,4 @@
-// Tests for Support and Support me in Settings (static/index.html).
+// Tests for Technical support and Tip the cook in Settings (static/index.html).
 // Node built-ins only: node --test web/support.test.js
 "use strict";
 
@@ -19,11 +19,11 @@ function link(id) {
   return links[0];
 }
 
-test("Support opens the public project's issues", () => {
+test("Technical support opens the public project's issues", () => {
   assert.match(link("support"), /href="https:\/\/github\.com\/pianocode470\/cornmeal\/issues"/);
 });
 
-test("Support me opens the Buy Me a Coffee page", () => {
+test("Tip the cook opens the Buy Me a Coffee page", () => {
   assert.match(link("support-me"), /href="https:\/\/buymeacoffee\.com\/pianocode"/);
 });
 

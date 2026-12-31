@@ -669,7 +669,21 @@ body.has-tabs { padding-bottom: calc(var(--tabs-space) + 0.5rem); }
   -webkit-user-select: none;
   -webkit-touch-callout: none;
 }
-.meal.drag-source { opacity: 0.35; }
+/* Dragging. The picked up card leaves an empty place, a copy of it follows
+   the pointer, and a dashed box opens up where it would land. */
+.meal, .chip-recipe { transition: transform 0.15s, box-shadow 0.15s; }
+.meal.pressed, .chip-recipe.pressed { transform: scale(0.95); transition-duration: 0.28s; } /* as long as the hold, holdMs in board.js */
+.meal.drag-source { background: transparent; box-shadow: none; outline: 2px dashed var(--line); outline-offset: -2px; }
+.meal.drag-source > * { opacity: 0; }
+.meal.drag-source:has(+ .drop-marker), .drop-marker + .meal.drag-source { outline-color: var(--accent); }
+.chip-recipe.drag-source { opacity: 0.45; }
+.meal.landed { animation: settle 0.35s cubic-bezier(0.3, 1.6, 0.5, 1); }
+@keyframes settle { from { transform: scale(1.08) rotate(2deg); box-shadow: 0 12px 28px rgb(0 0 0 / 0.35); } }
+@media (hover: hover) {
+  .meal, .meal-title, .chip-recipe { cursor: grab; }
+  .meal:not(.drag-source, .pressed):hover { transform: translateY(-2px); box-shadow: 0 6px 16px rgb(0 0 0 / 0.22); }
+  .meal-title:hover strong { text-decoration: underline; text-decoration-thickness: 2px; }
+}
 .drag-handle { display: flex; align-items: center; justify-content: center; width: 40px; min-height: 68px; font-size: 1.2rem; cursor: grab; touch-action: none; }
 .meal-title {
   flex: 1;
@@ -702,25 +716,25 @@ body.has-tabs { padding-bottom: calc(var(--tabs-space) + 0.5rem); }
   cursor: pointer;
 }
 .add-here.ready { border: 2px solid var(--accent); color: var(--accent); font-weight: 700; }
-.drop-marker { height: 5px; margin: 0.3rem 0; border-radius: 3px; background: var(--accent); }
-.drag-ghost {
-  position: fixed;
-  left: 0;
-  top: 0;
-  z-index: 50;
-  pointer-events: none;
-  margin: -24px 0 0 -40px;
-  padding: 0.7rem 1.2rem;
-  border-radius: 999px;
-  background: var(--solid);
-  color: var(--on-solid);
-  font-weight: 700;
-  box-shadow: 0 8px 24px rgb(0 0 0 / 0.3);
-  max-width: 70vw;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+.drop-marker { height: 52px; margin: 0.4rem 0; border: 3px dashed var(--accent); border-radius: 24px; background: color-mix(in srgb, var(--accent) 16%, transparent); }
+@media (max-width: 899px) {
+  /* Days are stacked here, and a tall box would push the next day away from the finger. */
+  .days .drop-marker { height: 10px; margin: 0.3rem 0; border: 0; border-radius: 5px; background: var(--accent); }
 }
+/* Next to the place it came from, that empty place is enough. */
+.meals .drag-source + .drop-marker, .meals .drop-marker:has(+ .drag-source) { height: 0; margin: 0; border: 0; }
+.drag-ghost { position: fixed; z-index: 50; pointer-events: none; will-change: transform; }
+.drag-ghost.days { display: block; margin: 0; }
+.drag-ghost > * {
+  margin: 0;
+  transform: rotate(2.5deg) scale(1.06);
+  box-shadow: 0 18px 36px rgb(0 0 0 / 0.4), 0 0 0 3px var(--bg);
+  animation: pick-up 0.2s cubic-bezier(0.3, 1.8, 0.5, 1);
+  transition: opacity 0.15s;
+}
+@media (max-width: 899px) { .drag-ghost > * { transform: rotate(2deg) scale(0.9); } } /* as wide as the screen; leave the day in view */
+.drag-ghost.nowhere > * { opacity: 0.65; } /* letting go here changes nothing */
+@keyframes pick-up { from { transform: scale(0.95); box-shadow: 0 0 0 transparent; } }
 body.dragging, body.dragging * { cursor: grabbing !important; user-select: none; }
 @media (max-width: 899px) {
   /* A day with nothing on it stays on one line. */

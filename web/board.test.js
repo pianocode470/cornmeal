@@ -1,4 +1,5 @@
-// Tests for static/board.js: the amount control on Prep Day recipes.
+// Tests for static/board.js: the amount control on Prep Day recipes, and
+// when pressing a card picks it up.
 // Node built-ins only: node --test web/board.test.js
 "use strict";
 
@@ -64,4 +65,54 @@ test("quick taps are saved one at a time, in order", async () => {
   s.more(); s.more(); s.less();
   await s.saved();
   assert.deepEqual(s.sent, [["PATCH", "/api/plan/7", 2], ["PATCH", "/api/plan/7", 3], ["PATCH", "/api/plan/7", 2]]);
+});
+
+// press puts a finger or mouse down on a card and returns what happens to it.
+function press(pointerType) {
+  const page = {};
+  const document = {
+    getElementById: () => makeNode(),
+    addEventListener(type, fn) { page[type] = fn; },
+    removeEventListener(type) { delete page[type]; },
+  };
+  const context = vm.createContext({ document, setTimeout: (fn) => { card.hold = fn; }, clearTimeout() { card.hold = null; } });
+  vm.runInContext(source, context);
+  const classes = new Set();
+  const card = Object.assign(makeNode(), { hold: null, picked: 0, classes, classList: { add: (c) => classes.add(c), remove: (c) => classes.delete(c) } });
+  context.startDrag = () => { card.picked++; };
+  context.makeDraggable(card, null, {});
+  card.listeners.pointerdown({ button: 0, pointerId: 1, pointerType, clientX: 0, clientY: 0, target: { closest: () => null } });
+  card.move = (x, pointerId = 1) => page.pointermove?.({ pointerId, clientX: x, clientY: 0 });
+  card.up = () => page.pointerup?.({ pointerId: 1 });
+  return card;
+}
+
+test("a pressed card shows it, and a click doesn't pick it up", () => {
+  const card = press("mouse");
+  assert.ok(card.classes.has("pressed"));
+  card.up();
+  card.move(50);
+  assert.equal(card.picked, 0);
+  assert.equal(card.classes.size, 0);
+});
+
+test("a quick mouse picks the card up even once it is off the card", () => {
+  const card = press("mouse");
+  card.move(4);
+  assert.equal(card.picked, 0);
+  card.move(500);
+  assert.equal(card.picked, 1);
+  assert.equal(card.classes.size, 0);
+});
+
+test("a finger has to hold first; a swipe scrolls and another finger changes nothing", () => {
+  const held = press("touch");
+  held.move(50, 2);
+  held.hold();
+  assert.equal(held.picked, 1);
+  const swiped = press("touch");
+  swiped.move(50);
+  assert.equal(swiped.hold, null);
+  assert.equal(swiped.picked, 0);
+  assert.equal(swiped.classes.size, 0);
 });
