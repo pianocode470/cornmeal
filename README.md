@@ -10,7 +10,7 @@ No accounts, no cloud, no AI inside, and free to use. Your recipes stay on your 
 
 ## What it does
 
-- **Reads your recipe PDFs.** Save a recipe from a website as a PDF and put it in the folder, or pick several PDFs at once with **Browse** in the app. The title, photo, ingredients and steps are filled in for you. Your files are never changed, moved or deleted.
+- **Reads your recipe PDFs.** Save a recipe from a website as a PDF and put it in the folder, drag it onto the Recipes screen on a computer, or pick it with **Browse** in the app. You can add several at once. The title, photo, ingredients and steps are filled in for you. Your files are never changed, moved or deleted.
 - **Keeps recipes your way.** Edit anything, change the photo, rate with stars, search by name or ingredient, and make half, double or triple.
 - **Plans the week, or a Prep Day.** Drag recipes onto days, or collect them for one big batch cook with no date.
 - **Writes one grocery list.** Ingredients are added up across your recipes and shown the way a store sells them: "1 jar curry powder", with the 2 tbsp you need noted below.
