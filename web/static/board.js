@@ -67,6 +67,7 @@ const board = {
   clearing: false, // asking whether to clear the anytime meals
   selected: null, // a recipe tapped on the shelf, waiting for a day
   openItem: 0, // the planned meal whose actions are showing
+  landed: 0, // the planned meal just dropped, to settle into its place
   request: 0,
   loading: false,
   saving: Promise.resolve(), // settles once every changed amount is saved
@@ -119,6 +120,7 @@ async function loadPlan() {
 function drawBoard() {
   if (board.prep) drawAnytime();
   else drawDays();
+  board.landed = 0;
   drawShelfSelection();
 }
 
@@ -226,6 +228,7 @@ function mealRow(it) {
   const li = el("li", "", "meal");
   li.dataset.id = it.id;
   li.dataset.field = fieldOf(it.recipe_id);
+  if (it.id === board.landed) li.classList.add("landed");
   const handle = el("span", "⠿", "drag-handle");
   handle.setAttribute("aria-hidden", "true");
   const link = el("a", "", "meal-title");
@@ -478,42 +481,70 @@ function makeDraggable(node, handle, item) {
       startDrag(node, item, startX, startY);
     };
     const move = (m) => {
+      if (m.pointerId !== e.pointerId) return;
       const far = Math.hypot(m.clientX - startX, m.clientY - startY) > 8;
       if (far && e.pointerType === "touch") cleanup(); // a swipe: let it scroll
       else if (far) begin(); // a mouse moving with its button down
     };
+    const end = (m) => { if (m.pointerId === e.pointerId) cleanup(); };
     const cleanup = () => {
       clearTimeout(timer);
-      node.removeEventListener("pointermove", move);
-      node.removeEventListener("pointerup", cleanup);
-      node.removeEventListener("pointercancel", cleanup);
+      node.classList.remove("pressed");
+      document.removeEventListener("pointermove", move);
+      document.removeEventListener("pointerup", end);
+      document.removeEventListener("pointercancel", end);
     };
     if (fromHandle) {
       e.preventDefault();
       return begin();
     }
+    node.classList.add("pressed"); // it answers the finger before the hold is over
     if (e.pointerType === "touch") timer = setTimeout(begin, holdMs);
-    node.addEventListener("pointermove", move);
-    node.addEventListener("pointerup", cleanup);
-    node.addEventListener("pointercancel", cleanup);
+    // On the page, not the card: a quick mouse is off the card before it moves twice.
+    document.addEventListener("pointermove", move);
+    document.addEventListener("pointerup", end);
+    document.addEventListener("pointercancel", end);
   });
 }
 
 function startDrag(node, item, x, y) {
   drag.item = item;
   drag.source = node;
-  drag.ghost = el("div", item.title, "drag-ghost");
+  drag.ghost = dragGhost(node, x, y);
   drag.marker = el("li", "", "drop-marker");
   document.body.append(drag.ghost);
   document.body.classList.add("dragging");
   node.classList.add("drag-source");
-  if (navigator.vibrate) navigator.vibrate(15);
+  buzz(25);
   moveDrag(x, y);
   document.addEventListener("pointermove", onDragMove);
   document.addEventListener("pointerup", endDrag);
   document.addEventListener("pointercancel", cancelDrag);
   document.addEventListener("keydown", escDrag);
   drag.scroller = requestAnimationFrame(autoScroll);
+}
+
+// dragGhost is a copy of the card itself, held where it was grabbed, so it
+// looks like the card was picked up off the page.
+function dragGhost(node, x, y) {
+  const at = node.getBoundingClientRect();
+  const card = node.cloneNode(true);
+  for (const extra of card.querySelectorAll(".meal-actions, .stepper")) extra.remove();
+  card.classList.remove("pressed", "landed");
+  card.style.width = `${node.offsetWidth + 1}px`; // offsetWidth can round down, which would cut the name
+  const ghost = el("div", "", "drag-ghost");
+  if (node.closest(".days")) ghost.classList.add("days"); // cards look different in the week's columns
+  ghost.setAttribute("aria-hidden", "true");
+  ghost.style.left = `${at.left - x}px`;
+  // A card with its menu open is much taller than its copy.
+  ghost.style.top = `${Math.max(at.top - y, -80)}px`;
+  ghost.append(card);
+  return ghost;
+}
+
+// buzz is a small tap felt in the hand, on phones that can.
+function buzz(ms) {
+  if (navigator.vibrate) navigator.vibrate(ms);
 }
 
 function onDragMove(e) {
@@ -532,6 +563,8 @@ function moveDrag(x, y) {
   drag.ghost.style.transform = `translate(${x}px, ${y}px)`;
   const under = document.elementFromPoint(x, y);
   const day = under && under.closest(".day");
+  drag.ghost.classList.toggle("nowhere", !day);
+  if (day && !day.classList.contains("drop-target")) buzz(8);
   for (const d of document.querySelectorAll(".day.drop-target")) if (d !== day) d.classList.remove("drop-target");
   if (!day) {
     drag.marker.remove();
@@ -564,8 +597,14 @@ function endDrag() {
   const meals = marker.parentElement;
   let position = -1;
   if (meals) position = [...meals.children].filter((c) => c.classList.contains("meal") && !c.classList.contains("drag-source")).indexOf(marker.nextElementSibling);
+  // Put it down right away; the server's answer draws the board again.
+  if (meals && item.kind === "meal") {
+    marker.replaceWith(drag.source);
+    board.landed = item.id;
+  }
   stopDrag();
   if (!meals) return;
+  buzz(15);
   if (position < 0) position = -1; // the end of the day
   const day = meals.dataset.date;
   // A drag ends in a click on the thing dragged; don't treat it as a tap.
