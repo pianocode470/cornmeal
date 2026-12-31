@@ -281,13 +281,14 @@
     </section>
     <section class="adding" aria-labelledby="adding-title">
       <h2 id="adding-title" class="section-title">Adding recipes</h2>
-      <p>Browse picks recipe PDFs from this device and saves a copy of each in your recipes folder. Import now checks that folder for new PDFs right away.</p>
+      <p>Browse picks recipe PDFs from this device and saves a copy of each in your recipes folder. On a computer, you can also drag PDFs onto this page. Import now checks that folder for new PDFs right away.</p>
       <div class="button-row">
         <label class="button upload"><input id="browse-input" type="file" accept="application/pdf,.pdf" multiple class="visually-hidden">Browse…</label>
         <button id="import-now" type="button" class="button button-quiet">Import now</button>
       </div>
       <p class="hint">Printing a recipe from a website? Choose <strong>Save as PDF</strong> as the printer, not Microsoft Print to PDF, so Cornmeal can read the words.</p>
     </section>
+    <div id="drop-hint" class="drop-hint" aria-hidden="true" hidden><p>Drop your recipe PDFs</p></div>
     <p class="muted footnote">Version <span id="version">…</span></p>
   </main>
 
@@ -642,6 +643,20 @@
     </div>
     <p id="update-when" class="hint" hidden></p>
     <p><a id="update-link" class="update-link" target="_blank" rel="noopener noreferrer" hidden>What's new</a></p>
+    </section>
+    <section id="support">
+      <h2 class="section-title">Support</h2>
+      <p class="muted">Have a question, an idea, or something that isn't working? Say which version you use (it's under Updates, above). Anyone can read what's posted on GitHub, so leave out passwords and private details.</p>
+      <ul class="list">
+        <li><a class="row-link" href="https://github.com/pianocode470/cornmeal/issues" target="_blank" rel="noopener noreferrer">Get help on GitHub</a></li>
+      </ul>
+    </section>
+    <section id="support-me">
+      <h2 class="section-title">Support me</h2>
+      <p class="muted">Cornmeal is free to use. If it helps in your kitchen, you can buy me a coffee.</p>
+      <ul class="list">
+        <li><a class="row-link" href="https://buymeacoffee.com/pianocode" target="_blank" rel="noopener noreferrer">Buy me a coffee</a></li>
+      </ul>
     </section>
     <h2 class="section-title">About</h2>
     <ul class="list">

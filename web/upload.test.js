@@ -23,6 +23,7 @@ function load(answers = {}) {
       if (!a) throw new TypeError("Failed to fetch");
       return { ok: a.status === 201, status: a.status, json: async () => a.body };
     },
+    state: { signed_in: true }, clearTimeout() {}, setTimeout: (f, _, ...args) => { page.later = () => f(...args); },
     showProgress() {}, onHome: () => true, loadFiles: () => { page.loads++; },
   };
   vm.createContext(page);
@@ -65,4 +66,68 @@ test("it stops when the server can't be reached", async () => {
   assert.deepEqual([...page.sent], ["a.pdf", "b.pdf"]);
   assert.match(status.textContent, /1 recipe added\.\nCornmeal can't be reached, so 2 PDFs weren't imported/);
   assert.equal(input.disabled, false);
+});
+
+test("something that isn't a PDF, like a folder, isn't sent", async () => {
+  const { page, status } = load({ "a.pdf": added(1) });
+  await page.uploadPDFs([{ name: "Recipes", size: 4096, type: "" }, { name: "a.pdf", size: 10 }]);
+  assert.deepEqual([...page.sent], ["a.pdf"]);
+  assert.equal(status.textContent, "1 recipe added.\nRecipes: That isn't a PDF. Only PDFs can be imported.");
+});
+
+// dragged is a drag event that remembers whether the browser was stopped.
+function dragged(types, files = []) {
+  return { stopped: false, preventDefault() { this.stopped = true; }, dataTransfer: { types, files, dropEffect: "" } };
+}
+
+test("a PDF dropped on the Recipes screen is imported", async () => {
+  const { page } = load({ "a.pdf": added(7) });
+  const hint = page.document.getElementById("drop-hint");
+  const over = dragged(["Files"]);
+  page.filesOver(over);
+  assert.equal(over.stopped, true);
+  assert.equal(over.dataTransfer.dropEffect, "copy");
+  assert.equal(hint.hidden, false);
+  const drop = dragged(["Files"], [{ name: "a.pdf", size: 10 }]);
+  page.filesDropped(drop);
+  assert.equal(drop.stopped, true);
+  assert.equal(hint.hidden, true);
+  await new Promise(setImmediate);
+  assert.equal(page.location.hash, "#/recipe/7");
+});
+
+test("a file dropped anywhere else, or signed out, is refused and Cornmeal stays open", () => {
+  for (const change of [(p) => { p.onHome = () => false; }, (p) => { p.state.signed_in = false; }, (p) => { p.uploading = true; }]) {
+    const { page } = load({ "a.pdf": added(7) });
+    change(page);
+    const over = dragged(["Files"]);
+    page.filesOver(over);
+    assert.equal(over.dataTransfer.dropEffect, "none");
+    assert.equal(page.document.getElementById("drop-hint").hidden, true);
+    const drop = dragged(["Files"], [{ name: "a.pdf", size: 10 }]);
+    page.filesDropped(drop);
+    assert.equal(drop.stopped, true);
+    assert.equal(page.sent.length, 0);
+  }
+});
+
+test("dragging text is left to the browser", () => {
+  const { page } = load();
+  const e = dragged(["text/plain"]);
+  page.filesOver(e);
+  page.filesDropped(e);
+  assert.equal(e.stopped, false);
+});
+
+test("the drop hint goes away when the drag ends without a drop", () => {
+  const { page } = load();
+  const hint = page.document.getElementById("drop-hint");
+  page.filesOver(dragged(["Files"]));
+  page.filesLeave({ relatedTarget: {} }); // still on the page
+  assert.equal(hint.hidden, false);
+  page.filesLeave({ relatedTarget: null });
+  assert.equal(hint.hidden, true);
+  page.filesOver(dragged(["Files"]));
+  page.later();
+  assert.equal(hint.hidden, true);
 });

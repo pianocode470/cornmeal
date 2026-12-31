@@ -342,6 +342,20 @@ h1 { font-size: 2rem; line-height: 1.05; margin: 0 0 0.5rem; }
 .adding { margin-top: 2rem; }
 .adding p { margin: 0 0 0.75rem; }
 .adding .hint { margin-top: 0.75rem; }
+.drop-hint {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: grid;
+  place-items: center;
+  padding: 1.5rem;
+  border: 6px dashed var(--accent);
+  background: color-mix(in srgb, var(--bg) 88%, transparent);
+  pointer-events: none;
+  text-align: center;
+}
+.drop-hint[hidden] { display: none; }
+.drop-hint p { margin: 0; font-family: var(--chunky); font-size: clamp(2rem, 6vw, 4rem); line-height: 1.1; }
 #upload-status { margin: 0.5rem 0; white-space: pre-line; overflow-wrap: anywhere; }
 .adding .upload:has(:disabled) { opacity: 0.55; }
 

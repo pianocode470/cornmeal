@@ -829,6 +829,9 @@ async function loadLicenses() {
 for (const id of UPLOAD_INPUTS) {
   document.getElementById(id).addEventListener("change", (e) => uploadPDFs([...e.target.files]));
 }
+document.addEventListener("dragover", filesOver);
+document.addEventListener("dragleave", filesLeave);
+document.addEventListener("drop", filesDropped);
 
 wireForm("setup-form", "/api/setup");
 wireForm("signin-form", "/api/signin");
