@@ -249,6 +249,8 @@ function mealRow(it) {
   if (board.prep) li.append(amountStepper(it));
   if (board.openItem === it.id) li.append(mealActions(it));
   link.addEventListener("contextmenu", (e) => e.preventDefault()); // a hold drags
+  link.draggable = false; // or the browser drags the link's address instead
+  link.addEventListener("click", (e) => { if (drag.justDropped) e.preventDefault(); });
   makeDraggable(li, handle, { kind: "meal", id: it.id, title: it.title });
   return li;
 }
@@ -465,11 +467,9 @@ function makeDraggable(node, handle, item) {
   node.addEventListener("pointerdown", (e) => {
     if (e.button !== 0 || drag.item) return;
     const fromHandle = handle && handle.contains(e.target);
-    const control = e.target.closest("button, select, a, .meal-actions");
-    // Mouse users click links and buttons; on touch a hold on the title
-    // still drags, but the menu and its buttons never do.
-    if (!fromHandle && control && control !== node &&
-        (e.pointerType !== "touch" || e.target.closest("select, .meal-actions, .meal-more"))) return;
+    const control = e.target.closest("button, select, .meal-actions");
+    // A meal can be dragged by its name too, but never by its menu or buttons.
+    if (!fromHandle && control && control !== node) return;
     const startX = e.clientX;
     const startY = e.clientY;
     let timer = 0;

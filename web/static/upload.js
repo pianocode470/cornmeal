@@ -1,6 +1,7 @@
-// Importing PDFs picked on this device, with Browse or the + button. The
-// server checks each one, saves a copy into the recipes folder and reads it
-// right away when it can. The originals are never touched.
+// Importing PDFs from this device, picked with Browse or the + button, or
+// dragged onto the Recipes screen. The server checks each one, saves a copy
+// into the recipes folder and reads it right away when it can. The originals
+// are never touched.
 "use strict";
 
 const UPLOAD_INPUTS = ["upload-input", "browse-input"];
@@ -26,6 +27,8 @@ function uploadSummary(results, skipped) {
 // uploadOne sends one PDF. It throws only when the server can't be reached.
 async function uploadOne(file) {
   const name = file.name;
+  // A dragged folder also ends up here, and it can't be sent at all.
+  if (file.type !== "application/pdf" && !/\.pdf$/i.test(name)) return { name, problem: "That isn't a PDF. Only PDFs can be imported." };
   if (file.size > MAX_PDF_BYTES) return { name, problem: "That PDF is larger than 50 MB." };
   const form = new FormData();
   form.append("file", file);
@@ -75,4 +78,38 @@ async function uploadPDFs(files) {
     return;
   }
   loadFiles();
+}
+
+// Files can be dropped anywhere on the Recipes screen. Everywhere else a
+// dropped file is refused, because the browser would leave Cornmeal to open it.
+const dragsFiles = (e) => Boolean(e.dataTransfer) && [...e.dataTransfer.types].includes("Files");
+const canDrop = () => state.signed_in && onHome() && !uploading;
+
+// The browser keeps saying "dragover" while files hang over the page. When it
+// goes quiet without a drop, as when Esc ends the drag, the hint goes away.
+let dropHintTimer = 0;
+
+function showDropHint(on) {
+  clearTimeout(dropHintTimer);
+  if (on) dropHintTimer = setTimeout(showDropHint, 1000, false);
+  document.getElementById("drop-hint").hidden = !on;
+}
+
+function filesOver(e) {
+  if (!dragsFiles(e)) return; // text dragged into a box, for example
+  e.preventDefault();
+  const ok = canDrop();
+  e.dataTransfer.dropEffect = ok ? "copy" : "none";
+  showDropHint(ok);
+}
+
+function filesLeave(e) {
+  if (!e.relatedTarget) showDropHint(false); // out of the window, not just onto another part of the page
+}
+
+function filesDropped(e) {
+  showDropHint(false);
+  if (!dragsFiles(e)) return;
+  e.preventDefault();
+  if (canDrop()) uploadPDFs([...e.dataTransfer.files]);
 }

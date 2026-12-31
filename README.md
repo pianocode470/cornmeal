@@ -53,3 +53,11 @@ See [CLAUDE.md](CLAUDE.md) for the stack, rules and commands, and [DEPENDENCIES.
 ## License
 
 Cornmeal is free software under the [GNU Affero General Public License, version 3](LICENSE) (AGPL-3.0-only). You can use, change and share it. If you share a changed version, or let people use one over a network, you have to offer them its source code under the same license. The software it includes keeps its own licenses, listed in [DEPENDENCIES.md](DEPENDENCIES.md) and in the app under **Settings > Licenses**.
+
+## Support
+
+Have a question, an idea, or something that isn't working? [Open an issue on GitHub](https://github.com/pianocode470/cornmeal/issues) and say which version you use (it's in the app under **Settings > Updates**). Anyone can read issues, so leave out passwords and private details.
+
+## Support me
+
+Cornmeal is free to use. If it helps in your kitchen, you can [buy me a coffee](https://buymeacoffee.com/pianocode).
