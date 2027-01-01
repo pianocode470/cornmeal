@@ -54,6 +54,7 @@ async function loadCook() {
       cookRecipe = await api("GET", `/api/recipes/${encodeURIComponent(it.recipe_id)}${params}`);
     } catch (err) {
       if (finished) return drawFinished();
+      cookRecipe = null; // it may be in the trash; Next then moves on to the next recipe
       document.getElementById("cook-step-text").textContent = err.message;
       return;
     }

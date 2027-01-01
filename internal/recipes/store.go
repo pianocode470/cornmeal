@@ -6,6 +6,7 @@ import (
 	"context"
 	"database/sql"
 	"errors"
+	"slices"
 	"strings"
 	"time"
 )
@@ -40,8 +41,9 @@ type Recipe struct {
 	Servings      string    `json:"servings"`
 	SourceURL     string    `json:"source_url"`
 	Method        string    `json:"-"`
-	ReaderVersion int       `json:"-"`  // of the PDF reader that read the recipe
-	AI            bool      `json:"ai"` // an AI had a hand in it; not used by Create
+	ReaderVersion int       `json:"-"`      // of the PDF reader that read the recipe
+	AI            bool      `json:"ai"`     // an AI had a hand in it; not used by Create
+	Edited        bool      `json:"edited"` // a person changed or renamed it; not used by Create
 	Ingredients   []string  `json:"ingredients"`
 	Steps         []string  `json:"steps"`
 	Photo         string    `json:"photo,omitempty"` // names the photo to show
@@ -53,7 +55,8 @@ type Recipe struct {
 const PhotoColumn = `COALESCE((SELECT CASE ph.showing WHEN 'own' THEN ph.own_file WHEN 'pdf' THEN ph.pdf_file ELSE '' END
 	FROM recipe_photos ph WHERE ph.household_id = r.household_id AND ph.recipe_id = r.id), '')`
 
-// Store reads and writes recipes.
+// Store reads and writes recipes. Recipes in the trash (see package trash)
+// are left out everywhere, as if they didn't exist.
 type Store struct {
 	db  *sql.DB
 	now func() time.Time
@@ -83,8 +86,8 @@ func (s *Store) Create(ctx context.Context, household int64, r Recipe) (int64, e
 	}
 	defer tx.Rollback()
 	res, err := tx.ExecContext(ctx, `INSERT INTO recipes
-		(household_id, import_file_id, title, servings, source_url, method, search_text, reader_version, created_at, updated_at)
-		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+		(id, household_id, import_file_id, title, servings, source_url, method, search_text, reader_version, created_at, updated_at)
+		VALUES ((SELECT MAX(last_recipe_id, (SELECT COALESCE(MAX(id), 0) FROM recipes)) + 1 FROM installation), ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
 		ON CONFLICT (import_file_id) DO NOTHING`,
 		household, fileID, r.Title, r.Servings, r.SourceURL, r.Method, searchText(r), r.ReaderVersion, stamp, stamp)
 	if err != nil {
@@ -114,9 +117,9 @@ func (s *Store) Get(ctx context.Context, household, id int64) (Recipe, error) {
 	var fileID sql.NullInt64
 	var created string
 	err := s.db.QueryRowContext(ctx, `SELECT id, import_file_id, title, original_title, servings, source_url, method,
-		`+UsedAI+`, rating, created_at, `+PhotoColumn+`
-		FROM recipes r WHERE household_id = ? AND id = ?`, household, id).
-		Scan(&r.ID, &fileID, &r.Title, &r.OriginalTitle, &r.Servings, &r.SourceURL, &r.Method, &r.AI, &r.Rating, &created, &r.Photo)
+		`+UsedAI+`, edited = 1 OR original_title <> '', rating, created_at, `+PhotoColumn+`
+		FROM recipes r WHERE household_id = ? AND id = ? AND deleted_at = ''`, household, id).
+		Scan(&r.ID, &fileID, &r.Title, &r.OriginalTitle, &r.Servings, &r.SourceURL, &r.Method, &r.AI, &r.Edited, &r.Rating, &created, &r.Photo)
 	if errors.Is(err, sql.ErrNoRows) {
 		return Recipe{}, ErrNotFound
 	}
@@ -125,10 +128,10 @@ func (s *Store) Get(ctx context.Context, household, id int64) (Recipe, error) {
 	}
 	r.ImportFileID = fileID.Int64
 	r.CreatedAt, _ = time.Parse(time.RFC3339, created)
-	if r.Ingredients, err = s.lines(ctx, "recipe_ingredients", household, id); err != nil {
+	if r.Ingredients, err = lines(ctx, s.db, "recipe_ingredients", household, id); err != nil {
 		return Recipe{}, err
 	}
-	if r.Steps, err = s.lines(ctx, "recipe_steps", household, id); err != nil {
+	if r.Steps, err = lines(ctx, s.db, "recipe_steps", household, id); err != nil {
 		return Recipe{}, err
 	}
 	return r, nil
@@ -141,7 +144,7 @@ func (s *Store) Rename(ctx context.Context, household, id int64, title string) e
 		original_title = CASE WHEN original_title = '' THEN title ELSE original_title END,
 		title = CASE WHEN ? = '' THEN CASE WHEN original_title = '' THEN title ELSE original_title END ELSE ? END,
 		updated_at = ?
-		WHERE household_id = ? AND id = ?`,
+		WHERE household_id = ? AND id = ? AND deleted_at = ''`,
 		title, title, s.now().UTC().Format(time.RFC3339), household, id)
 	if err != nil {
 		return err
@@ -159,7 +162,7 @@ func (s *Store) Rename(ctx context.Context, household, id int64, title string) e
 // ByImportFile returns the id of the recipe read from an import file.
 func (s *Store) ByImportFile(ctx context.Context, household, fileID int64) (int64, error) {
 	var id int64
-	err := s.db.QueryRowContext(ctx, `SELECT id FROM recipes WHERE household_id = ? AND import_file_id = ?`,
+	err := s.db.QueryRowContext(ctx, `SELECT id FROM recipes WHERE household_id = ? AND import_file_id = ? AND deleted_at = ''`,
 		household, fileID).Scan(&id)
 	if errors.Is(err, sql.ErrNoRows) {
 		return 0, ErrNotFound
@@ -193,17 +196,17 @@ type ListOptions struct {
 	Sort  string
 }
 
-// Count returns how many recipes the household has.
+// Count returns how many recipes the household has, not counting the trash.
 func (s *Store) Count(ctx context.Context, household int64) (int, error) {
 	var n int
-	err := s.db.QueryRowContext(ctx, `SELECT COUNT(*) FROM recipes WHERE household_id = ?`, household).Scan(&n)
+	err := s.db.QueryRowContext(ctx, `SELECT COUNT(*) FROM recipes WHERE household_id = ? AND deleted_at = ''`, household).Scan(&n)
 	return n, err
 }
 
 // List returns the household's recipes, newest first unless asked
 // otherwise.
 func (s *Store) List(ctx context.Context, household int64, opt ListOptions) ([]Summary, error) {
-	where := []string{"household_id = ?"}
+	where := []string{"household_id = ?", "deleted_at = ''"}
 	args := []any{household}
 	for _, w := range searchWords(opt.Query) {
 		where = append(where, `search_text LIKE ? ESCAPE '\'`)
@@ -236,10 +239,15 @@ func (s *Store) List(ctx context.Context, household int64, opt ListOptions) ([]S
 	return out, rows.Err()
 }
 
+// querier is a database or a transaction.
+type querier interface {
+	QueryContext(ctx context.Context, query string, args ...any) (*sql.Rows, error)
+}
+
 // lines reads a recipe's ingredient or step lines in order. table is one
 // of two fixed names, never user input.
-func (s *Store) lines(ctx context.Context, table string, household, id int64) ([]string, error) {
-	rows, err := s.db.QueryContext(ctx, `SELECT text FROM `+table+`
+func lines(ctx context.Context, q querier, table string, household, id int64) ([]string, error) {
+	rows, err := q.QueryContext(ctx, `SELECT text FROM `+table+`
 		WHERE household_id = ? AND recipe_id = ? ORDER BY position`, household, id)
 	if err != nil {
 		return nil, err
@@ -267,7 +275,8 @@ type Edit struct {
 
 // Update saves a person's changes to a recipe. A new title is handled
 // like Rename, so the PDF's own title is kept. The AI badge stays: AI
-// still helped, even if the recipe was corrected by hand afterwards.
+// still helped, even if the recipe was corrected by hand afterwards. Saving
+// without changing anything doesn't mark the recipe as edited.
 func (s *Store) Update(ctx context.Context, household, id int64, e Edit) error {
 	if strings.TrimSpace(e.Title) == "" || len(e.Ingredients) == 0 || len(e.Steps) == 0 {
 		return ErrInvalidRecipe
@@ -278,11 +287,14 @@ func (s *Store) Update(ctx context.Context, household, id int64, e Edit) error {
 		return err
 	}
 	defer tx.Rollback()
+	// The lines are compared before they are replaced, but after the first
+	// write, so no other change can slip in between.
 	res, err := tx.ExecContext(ctx, `UPDATE recipes SET
 		original_title = CASE WHEN original_title = '' AND title <> ? THEN title ELSE original_title END,
+		edited = edited = 1 OR trim(servings) <> ? OR trim(source_url) <> ?,
 		title = ?, servings = ?, source_url = ?, updated_at = ?
-		WHERE household_id = ? AND id = ?`,
-		e.Title, e.Title, e.Servings, e.SourceURL, stamp, household, id)
+		WHERE household_id = ? AND id = ? AND deleted_at = ''`,
+		e.Title, e.Servings, e.SourceURL, e.Title, e.Servings, e.SourceURL, stamp, household, id)
 	if err != nil {
 		return err
 	}
@@ -293,6 +305,18 @@ func (s *Store) Update(ctx context.Context, household, id int64, e Edit) error {
 	if _, err := tx.ExecContext(ctx, `UPDATE recipes SET original_title = '' WHERE household_id = ? AND id = ? AND title = original_title`, household, id); err != nil {
 		return err
 	}
+	for table, now := range map[string][]string{"recipe_ingredients": e.Ingredients, "recipe_steps": e.Steps} {
+		before, err := lines(ctx, tx, table, household, id)
+		if err != nil {
+			return err
+		}
+		if sameLines(before, now) {
+			continue
+		}
+		if _, err := tx.ExecContext(ctx, `UPDATE recipes SET edited = 1 WHERE household_id = ? AND id = ?`, household, id); err != nil {
+			return err
+		}
+	}
 	if err := replaceLines(ctx, tx, household, id, e.Ingredients, e.Steps); err != nil {
 		return err
 	}
@@ -300,6 +324,21 @@ func (s *Store) Update(ctx context.Context, household, id int64, e Edit) error {
 		return err
 	}
 	return s.reindex(ctx, household, id)
+}
+
+// sameLines compares lines the way the edit form sends them back: spaces
+// around a line and blank lines are not a person's change.
+func sameLines(a, b []string) bool {
+	tidy := func(in []string) []string {
+		var out []string
+		for _, l := range strings.Split(strings.Join(in, "\n"), "\n") {
+			if l = strings.TrimSpace(l); l != "" {
+				out = append(out, l)
+			}
+		}
+		return out
+	}
+	return slices.Equal(tidy(a), tidy(b))
 }
 
 func replaceLines(ctx context.Context, tx *sql.Tx, household, id int64, ingredients, steps []string) error {

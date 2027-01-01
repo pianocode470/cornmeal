@@ -16,6 +16,7 @@ const (
 	StatusDone     = "done"     // read into a recipe
 	StatusReprint  = "reprint"  // saved in a way that lost its text; Reason says how to redo it
 	StatusUnread   = "unread"   // no recipe could be read from it; Reason says why
+	StatusDeleted  = "deleted"  // its recipe was deleted for good; not imported again unless a person picks it
 )
 
 // reprintReason tells people how to get a PDF that can be read for free.
@@ -34,6 +35,9 @@ const (
 
 // ErrKnown means the household already has a file with this fingerprint.
 var ErrKnown = errors.New("file already imported")
+
+// ErrInTrash is ErrKnown for a file whose recipe is in the trash.
+var ErrInTrash = errors.New("the recipe from this file is in the trash")
 
 // File is one distinct file from the recipes folder.
 type File struct {
@@ -68,6 +72,23 @@ func (s *Store) Known(ctx context.Context, household int64, sum []byte) (bool, e
 	err := s.db.QueryRowContext(ctx, `SELECT COUNT(*) FROM import_files WHERE household_id = ? AND sha256 = ?`,
 		household, sum).Scan(&n)
 	return n > 0, err
+}
+
+// past says what became of a known file: whether its recipe is in the trash,
+// or was deleted for good. name is the file's name in the recipes folder.
+func (s *Store) past(ctx context.Context, household int64, sum []byte) (name string, inTrash, deleted bool, err error) {
+	err = s.db.QueryRowContext(ctx, `SELECT f.original_name, COALESCE(r.deleted_at, '') <> '', f.status = ?
+		FROM import_files f LEFT JOIN recipes r ON r.household_id = f.household_id AND r.import_file_id = f.id
+		WHERE f.household_id = ? AND f.sha256 = ?`, StatusDeleted, household, sum).Scan(&name, &inTrash, &deleted)
+	return name, inTrash, deleted, err
+}
+
+// forgetDeleted lets a file be imported again after its recipe was deleted
+// for good.
+func (s *Store) forgetDeleted(ctx context.Context, household int64, sum []byte) error {
+	_, err := s.db.ExecContext(ctx, `DELETE FROM import_files WHERE household_id = ? AND sha256 = ? AND status = ?`,
+		household, sum, StatusDeleted)
+	return err
 }
 
 // Add records a new file. It returns ErrKnown if the fingerprint is already

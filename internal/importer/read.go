@@ -78,6 +78,9 @@ func (w *Watcher) rereadOutdated(ctx context.Context, household int64) error {
 			continue
 		}
 		changed, err := w.Recipes.Reread(ctx, household, o.ID, r)
+		if errors.Is(err, recipes.ErrNotFound) {
+			continue // put in the trash just now
+		}
 		if err != nil {
 			return err
 		}

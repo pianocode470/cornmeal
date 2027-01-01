@@ -2,7 +2,7 @@
 // Server data is always inserted with textContent, never innerHTML.
 "use strict";
 
-const views = ["loading", "setup", "signin", "forgot", "home", "recipe", "plan", "shop", "store", "cook", "settings", "about"];
+const views = ["loading", "setup", "signin", "forgot", "home", "recipe", "trash", "plan", "shop", "store", "cook", "settings", "about"];
 let state = { setup_needed: false, signed_in: false };
 let licensesLoaded = false;
 let reachable = false; // the server has answered since this page opened
@@ -26,7 +26,7 @@ function show(id) {
   document.body.classList.toggle("has-tabs", !tabs.hidden);
   // On plain http a pull-to-refresh with no signal would lose the page.
   document.documentElement.classList.toggle("no-pull", id === "store");
-  const current = { recipe: "home", store: "shop" }[id] || id;
+  const current = { recipe: "home", trash: "home", store: "shop" }[id] || id;
   for (const a of tabs.querySelectorAll("a")) {
     if (a.dataset.tab === current) a.setAttribute("aria-current", "page");
     else a.removeAttribute("aria-current");
@@ -38,6 +38,7 @@ function show(id) {
 // without the server, and is all there is while the server can't be reached.
 function route() {
   const path = location.hash.replace(/^#/, "") || "/";
+  if (path !== "/") forgetTrashed();
   if (path === "/store" || (!reachable && currentView === "store")) {
     openStore();
     return show("store");
@@ -71,6 +72,11 @@ function route() {
     openPlan(path === "/plan/anytime");
     return show("plan");
   }
+  if (path === "/trash") {
+    loadTrash();
+    window.scrollTo(0, 0);
+    return show("trash");
+  }
   if (path === "/cook") {
     loadCook();
     return show("cook");
@@ -87,6 +93,7 @@ function route() {
     return show("recipe");
   }
   document.getElementById("home-title").textContent = state.household_name || "Your kitchen";
+  drawTrashed();
   loadTonight();
   loadRecipes();
   loadFiles();
@@ -520,6 +527,7 @@ async function loadFiles() {
 
     showFiles(data.files);
     showCounts(data.recipe_count, data.files);
+    showTrashCount(data.trash_count);
     if (recipesShown !== -1 && recipesShown !== data.recipe_count) loadRecipes();
     recipesShown = data.recipe_count;
     if (!uploading) showImportProgress(p);
@@ -625,6 +633,7 @@ function showRecipe(r) {
   original.textContent = r.original_title ? `Originally: ${r.original_title}` : "";
   original.hidden = !r.original_title;
   showStars(r);
+  document.getElementById("recipe-edited").hidden = !r.edited;
   const badge = document.getElementById("recipe-ai");
   badge.hidden = !r.ai;
   badge.open = false;

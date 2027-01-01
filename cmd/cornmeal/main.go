@@ -25,6 +25,7 @@ import (
 	"github.com/pianocode470/cornmeal/internal/plan"
 	"github.com/pianocode470/cornmeal/internal/recipes"
 	"github.com/pianocode470/cornmeal/internal/server"
+	"github.com/pianocode470/cornmeal/internal/trash"
 	"github.com/pianocode470/cornmeal/internal/update"
 )
 
@@ -273,6 +274,7 @@ func serve(stdout io.Writer, installed *desktop.Paths) int {
 	}
 
 	photoStore := photos.NewStore(database.DB, cfg.DataDir)
+	trashStore := trash.NewStore(database.DB, cfg.DataDir, log)
 	watcher := &importer.Watcher{
 		Dir:       cfg.RecipesDir,
 		DataDir:   cfg.DataDir,
@@ -316,6 +318,7 @@ func serve(stdout io.Writer, installed *desktop.Paths) int {
 			Backups:       backups,
 			Recipes:       recipeStore,
 			Photos:        photoStore,
+			Trash:         trashStore,
 			Imports:       imports,
 			Plan:          plan.NewStore(database.DB),
 			Checks:        grocery.NewChecks(database.DB),
@@ -342,6 +345,7 @@ func serve(stdout io.Writer, installed *desktop.Paths) int {
 		log.Info("watching the recipes folder", "dir", cfg.RecipesDir, "every_seconds", int(cfg.ScanInterval.Seconds()))
 	}
 	go watcher.Run(ctx)
+	go trashStore.Run(ctx)
 	go updates.Run(ctx)
 
 	errc := make(chan error, 1)
