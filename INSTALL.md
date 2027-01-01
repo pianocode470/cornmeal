@@ -460,7 +460,15 @@ Recipes you already imported stay in the app. Nothing in the old folder is moved
 
 Open a recipe and press the trash can button at the top. Cornmeal asks first, then moves the recipe to **Trash**, at the bottom of the Recipes screen. It also leaves your meal plan and grocery lists. For 30 days you can put it back, with its photo, rating and place on the meal plan. After that it's deleted forever. You can do that sooner with **Delete forever** or **Empty the trash**, which also ask first.
 
-Deleting never touches the PDF in your recipes folder, and that PDF doesn't come back as a recipe by itself. To get a recipe back after it was deleted forever, pick its PDF again with **Browse…** or the **+** button. Nightly [backups](#backups-and-restoring) made before then still hold the recipe until they're replaced by newer ones.
+Deleting never touches the PDF in your recipes folder. Nightly [backups](#backups-and-restoring) made before then still hold the recipe until they're replaced by newer ones.
+
+#### Getting back a recipe you deleted forever
+
+On the Recipes screen, press **Browse…** or the **+** button and pick the recipe's PDF again. It's still in your recipes folder, unless you removed it yourself. On a computer you can also drag it onto the Recipes screen.
+
+You have to pick the PDF yourself. **Import now** and the regular folder check skip it, even under a new name, so a recipe you deleted on purpose doesn't come back by itself.
+
+The recipe is read from the PDF as if it were new. Changes you made to it, its rating, a photo you added and its place on the meal plan are gone.
 
 ### Photos and original PDFs
 

@@ -11,7 +11,7 @@ No accounts, no cloud, no AI inside, and free to use. Your recipes stay on your 
 ## What it does
 
 - **Reads your recipe PDFs.** Save a recipe from a website as a PDF and put it in the folder, drag it onto the Recipes screen on a computer, or pick it with **Browse** in the app. You can add several at once. The title, photo, ingredients and steps are filled in for you. Your files are never changed, moved or deleted.
-- **Keeps recipes your way.** Edit anything, change the photo, rate with stars, search by name or ingredient, and make half, double or triple.
+- **Keeps recipes your way.** Edit anything, change the photo, rate with stars, search by name or ingredient, and make half, double or triple. A deleted recipe waits in the trash for 30 days, in case you change your mind.
 - **Plans the week, or a Prep Day.** Drag recipes onto days, or collect them for one big batch cook with no date.
 - **Writes one grocery list.** Ingredients are added up across your recipes and shown the way a store sells them: "1 jar curry powder", with the 2 tbsp you need noted below.
 - **Goes to the store with you.** Store mode saves the list on your phone, so ticking things off needs no signal. Keep the page open, or [set up HTTPS](INSTALL.md#use-it-over-https) to close and reopen it anywhere.
@@ -32,6 +32,7 @@ No accounts, no cloud, no AI inside, and free to use. Your recipes stay on your 
 
 - **Printing from a website?** Choose "Save as PDF", not "Microsoft Print to PDF", which leaves no text to read.
 - **Photos and scans** have no words to read, so the app tells you. [An AI of your own can turn them into a PDF Cornmeal reads](INSTALL.md#photos-scans-and-paper-recipes).
+- **Deleted a recipe forever?** Pick its PDF again with **Browse** or **+** to [get it back](INSTALL.md#getting-back-a-recipe-you-deleted-forever). Import now skips it on purpose.
 - **Forgot the password?** You can choose a new one with a code that only shows on the computer or NAS it runs on. [Nothing is lost](INSTALL.md#forgot-the-password).
 - **It's new.** The Windows and Mac downloads aren't signed yet, so your computer warns you the first time. There is no phone app to install; phones open it in the browser.
 
