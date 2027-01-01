@@ -325,7 +325,7 @@ func TestEditRecipe(t *testing.T) {
 	body := `{"title":"Onion soup","servings":"6","source_url":"https://example.com/onion",
 		"ingredients":["2 onions","  ","4 cups stock"],"steps":["Slice.","Simmer 20 minutes."]}`
 	rec, got := c.do("PUT", path, body)
-	if rec.Code != http.StatusOK || got["title"] != "Onion soup" || got["original_title"] != "Soup" || got["servings"] != "6" {
+	if rec.Code != http.StatusOK || got["title"] != "Onion soup" || got["original_title"] != "Soup" || got["servings"] != "6" || got["edited"] != true {
 		t.Fatalf("edit: %d %v", rec.Code, got)
 	}
 	if ing, _ := got["ingredients"].([]any); len(ing) != 2 || ing[1] != "4 cups stock" {

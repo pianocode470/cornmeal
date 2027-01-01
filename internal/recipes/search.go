@@ -62,7 +62,7 @@ func (s *Store) reindex(ctx context.Context, household, id int64) error {
 // IndexMissing fills the search text of recipes saved before search
 // existed. It runs once at startup and is quick when there is nothing to do.
 func (s *Store) IndexMissing(ctx context.Context) (int, error) {
-	rows, err := s.db.QueryContext(ctx, `SELECT household_id, id FROM recipes WHERE search_text = ''`)
+	rows, err := s.db.QueryContext(ctx, `SELECT household_id, id FROM recipes WHERE search_text = '' AND deleted_at = ''`)
 	if err != nil {
 		return 0, err
 	}
@@ -96,7 +96,7 @@ func (s *Store) Rate(ctx context.Context, household, id int64, stars int) error 
 	if stars < 0 || stars > 5 {
 		return ErrBadRating
 	}
-	res, err := s.db.ExecContext(ctx, `UPDATE recipes SET rating = ?, updated_at = ? WHERE household_id = ? AND id = ?`,
+	res, err := s.db.ExecContext(ctx, `UPDATE recipes SET rating = ?, updated_at = ? WHERE household_id = ? AND id = ? AND deleted_at = ''`,
 		stars, s.now().UTC().Format(time.RFC3339), household, id)
 	if err != nil {
 		return err

@@ -19,6 +19,7 @@ import (
 	"github.com/pianocode470/cornmeal/internal/photos"
 	"github.com/pianocode470/cornmeal/internal/plan"
 	"github.com/pianocode470/cornmeal/internal/recipes"
+	"github.com/pianocode470/cornmeal/internal/trash"
 	"github.com/pianocode470/cornmeal/web"
 )
 
@@ -59,6 +60,8 @@ type Options struct {
 	Sent   *grocery.Sent
 	// Photos holds the recipes' photos.
 	Photos *photos.Store
+	// Trash holds deleted recipes until they are put back or gone for good.
+	Trash *trash.Store
 	// Uploads imports PDFs chosen in the app and scans the recipes
 	// folder. It may be nil in tests.
 	Uploads Uploader
@@ -104,8 +107,8 @@ func New(opts Options) http.Handler {
 	if opts.Log == nil {
 		opts.Log = slog.New(slog.DiscardHandler)
 	}
-	if opts.Auth == nil || opts.Limiter == nil || opts.Recipes == nil || opts.Imports == nil || opts.Photos == nil || opts.Plan == nil || opts.Checks == nil || opts.Sent == nil {
-		panic("server: Options.Auth, Limiter, Recipes, Imports, Photos, Plan, Checks and Sent are required")
+	if opts.Auth == nil || opts.Limiter == nil || opts.Recipes == nil || opts.Imports == nil || opts.Photos == nil || opts.Plan == nil || opts.Checks == nil || opts.Sent == nil || opts.Trash == nil {
+		panic("server: Options.Auth, Limiter, Recipes, Imports, Photos, Plan, Checks, Sent and Trash are required")
 	}
 
 	mux := http.NewServeMux()
@@ -133,6 +136,7 @@ func New(opts Options) http.Handler {
 	ah.register(mux)
 	ah.registerRecipes(mux)
 	ah.registerPhotos(mux)
+	ah.registerTrash(mux)
 	ah.registerPlan(mux)
 	ah.registerGrocery(mux)
 	ah.registerUpdate(mux)

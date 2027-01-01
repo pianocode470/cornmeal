@@ -6,10 +6,11 @@ import (
 )
 
 // Outdated returns the household's recipes that were read by a reader older
-// than version. Only ID and ImportFileID are filled in.
+// than version. Only ID and ImportFileID are filled in. One in the trash
+// waits until it is put back.
 func (s *Store) Outdated(ctx context.Context, household int64, version int) ([]Recipe, error) {
 	rows, err := s.db.QueryContext(ctx, `SELECT id, COALESCE(import_file_id, 0) FROM recipes
-		WHERE household_id = ? AND method IN (?, ?) AND reader_version < ? ORDER BY id`, household, MethodPDFText, MethodAIPage, version)
+		WHERE household_id = ? AND method IN (?, ?) AND reader_version < ? AND deleted_at = '' ORDER BY id`, household, MethodPDFText, MethodAIPage, version)
 	if err != nil {
 		return nil, err
 	}

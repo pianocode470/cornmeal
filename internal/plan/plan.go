@@ -104,7 +104,7 @@ func (s *Store) Week(ctx context.Context, household int64, from string, n int) (
 	}
 	end := start.AddDate(0, 0, n-1).Format(DayLayout)
 	rows, err := s.db.QueryContext(ctx, `SELECT p.id, p.day, p.recipe_id, r.title, r.servings, `+recipes.UsedAI+`, p.scale, `+recipes.PhotoColumn+`
-		FROM meal_plan p JOIN recipes r ON r.household_id = p.household_id AND r.id = p.recipe_id
+		FROM meal_plan p JOIN recipes r ON r.household_id = p.household_id AND r.id = p.recipe_id AND r.deleted_at = ''
 		WHERE p.household_id = ? AND p.day BETWEEN ? AND ?
 		ORDER BY p.day, p.position, p.id`, household, from, end)
 	if err != nil {
@@ -132,7 +132,7 @@ func (s *Store) Week(ctx context.Context, household int64, from string, n int) (
 // Anytime returns the meals planned without a date, in order.
 func (s *Store) Anytime(ctx context.Context, household int64) ([]Item, error) {
 	rows, err := s.db.QueryContext(ctx, `SELECT p.id, p.day, p.recipe_id, r.title, r.servings, `+recipes.UsedAI+`, p.scale, `+recipes.PhotoColumn+`
-		FROM meal_plan p JOIN recipes r ON r.household_id = p.household_id AND r.id = p.recipe_id
+		FROM meal_plan p JOIN recipes r ON r.household_id = p.household_id AND r.id = p.recipe_id AND r.deleted_at = ''
 		WHERE p.household_id = ? AND p.day = ?
 		ORDER BY p.position, p.id`, household, Anytime)
 	if err != nil {
@@ -176,7 +176,7 @@ func (s *Store) Add(ctx context.Context, household int64, day string, recipeID i
 	}
 	defer tx.Rollback()
 	var ok bool
-	if err := tx.QueryRowContext(ctx, `SELECT EXISTS (SELECT 1 FROM recipes WHERE household_id = ? AND id = ?)`, household, recipeID).Scan(&ok); err != nil {
+	if err := tx.QueryRowContext(ctx, `SELECT EXISTS (SELECT 1 FROM recipes WHERE household_id = ? AND id = ? AND deleted_at = '')`, household, recipeID).Scan(&ok); err != nil {
 		return 0, err
 	}
 	if !ok {
@@ -281,7 +281,7 @@ func (s *Store) Remove(ctx context.Context, household, id int64) error {
 func (s *Store) Get(ctx context.Context, household, id int64) (Item, error) {
 	var it Item
 	err := s.db.QueryRowContext(ctx, `SELECT p.id, p.day, p.recipe_id, r.title, r.servings, `+recipes.UsedAI+`, p.scale, `+recipes.PhotoColumn+`
-		FROM meal_plan p JOIN recipes r ON r.household_id = p.household_id AND r.id = p.recipe_id
+		FROM meal_plan p JOIN recipes r ON r.household_id = p.household_id AND r.id = p.recipe_id AND r.deleted_at = ''
 		WHERE p.household_id = ? AND p.id = ?`, household, id).
 		Scan(&it.ID, &it.Day, &it.RecipeID, &it.Title, &it.Servings, &it.AI, &it.Scale, &it.Photo)
 	if errors.Is(err, sql.ErrNoRows) {
@@ -311,9 +311,11 @@ func makeRoom(ctx context.Context, tx *sql.Tx, household int64, day string, n in
 	return err
 }
 
-// dayIDs returns the item ids on a day, in order.
+// dayIDs returns the item ids on a day, in order. Like everywhere on the
+// board, recipes in the trash are left out.
 func dayIDs(ctx context.Context, tx *sql.Tx, household int64, day string) ([]int64, error) {
-	rows, err := tx.QueryContext(ctx, `SELECT id FROM meal_plan WHERE household_id = ? AND day = ? ORDER BY position, id`, household, day)
+	rows, err := tx.QueryContext(ctx, `SELECT p.id FROM meal_plan p JOIN recipes r ON r.household_id = p.household_id AND r.id = p.recipe_id AND r.deleted_at = ''
+		WHERE p.household_id = ? AND p.day = ? ORDER BY p.position, p.id`, household, day)
 	if err != nil {
 		return nil, err
 	}

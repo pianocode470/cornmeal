@@ -246,15 +246,26 @@ docker run -d --name cornmeal --restart unless-stopped \
 
 ### Unraid
 
+Cornmeal is in Unraid's app store, the **Apps** tab (Community Applications).
+
+1. Open **Apps**, search for **Cornmeal** and click **Install**. (The first time you open **Apps**, Unraid asks you to install Community Applications.)
+2. Check the port (8484 by default, since Unraid's own web page often uses 8080), the recipes folder and your time zone, and click **Apply**. The fields are explained in the [table below](#unraid-fields). Unraid makes the folders for you.
+3. Open `http://<unraid-address>:8484` right away and continue with [First-time setup](#first-time-setup).
+
+To drop PDFs into the recipes folder from your PC or phone, open **Shares** > **recipes** and set **Export** to **Yes** under **SMB Security Settings**.
+
+If you can't use the **Apps** tab, or Cornmeal doesn't show up there, [add it by hand](#unraid-by-hand).
+
+#### Unraid by hand
+
 1. **Create the folders** and give them to Unraid's `nobody:users` (99:100), which the container runs as. In the Unraid terminal (the `>_` icon at the top right of the web page):
    ```sh
    mkdir -p /mnt/user/appdata/cornmeal/data
    chown -R 99:100 /mnt/user/appdata/cornmeal
    ```
-   For recipes, create a share called `recipes` under **Shares**, so you can drop PDFs into it from your PC or phone.
+   For recipes, create a share called `recipes` under **Shares**.
 2. **Add the template.** Copy the whole block below and paste it into the Unraid terminal. It saves the template where Unraid looks for it. (Or copy [`deploy/unraid/cornmeal.xml`](deploy/unraid/cornmeal.xml) into `config/plugins/dockerMan/templates-user/` on the `flash` share from your PC.)
-3. **Docker > Add Container**, pick **cornmeal** under Template, check the port (8484 by default, since Unraid's own web page often uses 8080) and your time zone, and click **Apply**. The fields are explained in the table below.
-4. Open `http://<unraid-address>:8484` right away and continue with [First-time setup](#first-time-setup).
+3. **Docker > Add Container**, pick **cornmeal** under Template, and go on from step 2 above.
 
 <details>
 <summary><b>Unraid template</b> (tap to show, then copy into the terminal)</summary>
@@ -274,12 +285,17 @@ cat > /boot/config/plugins/dockerMan/templates-user/my-cornmeal.xml <<'EOF'
   <Registry>https://github.com/pianocode470/cornmeal/pkgs/container/cornmeal</Registry>
   <Network>bridge</Network>
   <Privileged>false</Privileged>
-  <Support>https://github.com/pianocode470/cornmeal</Support>
+  <Support>https://github.com/pianocode470/cornmeal/issues</Support>
   <Project>https://github.com/pianocode470/cornmeal</Project>
-  <Overview>Self-hosted recipe and meal prep app. Drop recipe PDFs into the recipes share and plan your week. After installing, open the app right away and choose your password, before making it reachable from the internet.</Overview>
-  <Category>Tools: HomeAutomation:</Category>
+  <Overview>Self-hosted recipe box and meal planner for home. Drop recipe PDFs into the recipes share and Cornmeal fills in the title, photo, ingredients and steps. Plan the week or a Prep Day, get one grocery list to take to the store, and cook step by step. No cloud, and your recipes stay on your server. After installing, open the app right away and choose your household password, before making it reachable from the internet.</Overview>
+  <Category>Productivity: Tools:Utilities</Category>
   <WebUI>http://[IP]:[PORT:8080]/</WebUI>
   <Icon>https://raw.githubusercontent.com/pianocode470/cornmeal/main/deploy/unraid/icon.png</Icon>
+  <Screenshot>https://raw.githubusercontent.com/pianocode470/cornmeal/main/docs/screenshots/recipe.webp</Screenshot>
+  <Screenshot>https://raw.githubusercontent.com/pianocode470/cornmeal/main/docs/screenshots/week-plan.webp</Screenshot>
+  <Screenshot>https://raw.githubusercontent.com/pianocode470/cornmeal/main/docs/screenshots/groceries.webp</Screenshot>
+  <ExtraSearchTerms>recipes recipe cookbook cooking meal planner prep grocery shopping list food kitchen pdf</ExtraSearchTerms>
+  <License>AGPL-3.0-only</License>
   <ExtraParams>--user 99:100 --read-only --cap-drop ALL --security-opt no-new-privileges</ExtraParams>
   <Config Name="Web port" Target="8080" Default="8484" Mode="tcp" Description="Port you open in the browser. Change it if 8484 is taken." Type="Port" Display="always" Required="true" Mask="false">8484</Config>
   <Config Name="Data" Target="/data" Default="/mnt/user/appdata/cornmeal/data" Mode="rw" Description="Database and nightly backups." Type="Path" Display="always" Required="true" Mask="false">/mnt/user/appdata/cornmeal/data</Config>
@@ -295,7 +311,7 @@ EOF
 
 </details>
 
-What each field means:
+#### Unraid fields
 
 | Field | Default | What it's for |
 | --- | --- | --- |
@@ -439,6 +455,12 @@ Drop recipe PDFs into the recipes folder, or pick one or more in the app with **
 - **Running the program directly:** set `CORNMEAL_RECIPES_DIR` and start it again.
 
 Recipes you already imported stay in the app. Nothing in the old folder is moved or deleted, but new PDFs there are no longer imported. A PDF Cornmeal already knows isn't imported twice, so you can move your PDFs to the new folder yourself. PDFs that couldn't be read drop off the list unless they're in the new folder too.
+
+### Deleting recipes
+
+Open a recipe and press the trash can button at the top. Cornmeal asks first, then moves the recipe to **Trash**, at the bottom of the Recipes screen. It also leaves your meal plan and grocery lists. For 30 days you can put it back, with its photo, rating and place on the meal plan. After that it's deleted forever. You can do that sooner with **Delete forever** or **Empty the trash**, which also ask first.
+
+Deleting never touches the PDF in your recipes folder, and that PDF doesn't come back as a recipe by itself. To get a recipe back after it was deleted forever, pick its PDF again with **Browse…** or the **+** button. Nightly [backups](#backups-and-restoring) made before then still hold the recipe until they're replaced by newer ones.
 
 ### Photos and original PDFs
 

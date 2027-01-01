@@ -39,10 +39,11 @@ No accounts, no cloud, no AI inside, and free to use. Your recipes stay on your 
 
 **[INSTALL.md](INSTALL.md) has the full guide.** In short:
 
-- **NAS or home server, with Docker or Podman:** copy [`compose.yaml`](compose.yaml) into a folder with `data` and `recipes` folders, set `PUID`/`PGID` in `.env`, and run `docker compose up -d` (or `podman compose up -d`). See [Docker or Podman](INSTALL.md#docker-or-podman), with steps for [Podman](INSTALL.md#podman), [Unraid](INSTALL.md#unraid) and [Synology, QNAP and TrueNAS](INSTALL.md#synology-qnap-and-truenas).
+- **Unraid:** open the **Apps** tab, search for **Cornmeal** and click **Install**. See [Unraid](INSTALL.md#unraid).
+- **Another NAS or home server, with Docker or Podman:** copy [`compose.yaml`](compose.yaml) into a folder with `data` and `recipes` folders, set `PUID`/`PGID` in `.env`, and run `docker compose up -d` (or `podman compose up -d`). See [Docker or Podman](INSTALL.md#docker-or-podman), with steps for [Podman](INSTALL.md#podman) and [Synology, QNAP and TrueNAS](INSTALL.md#synology-qnap-and-truenas).
 - **A Windows, Mac or Linux computer, no Docker:** download it from the [Releases page](https://github.com/pianocode470/cornmeal/releases/latest) and open it. It installs itself for your user and starts when you sign in. See [Standalone install](INSTALL.md#standalone-install-no-docker).
 
-Then open `http://<address>:8080` right away and choose your household password, before the server can be reached from the internet ([First-time setup](INSTALL.md#first-time-setup)). The guide also has the [Unraid template](INSTALL.md#unraid) ready to paste, a fully commented compose file, [photos and scans](INSTALL.md#photos-scans-and-paper-recipes), HTTPS, updates, backups and every setting.
+Then open `http://<address>:8080` (`8484` on Unraid) right away and choose your household password, before the server can be reached from the internet ([First-time setup](INSTALL.md#first-time-setup)). The guide also has a fully commented compose file, [photos and scans](INSTALL.md#photos-scans-and-paper-recipes), HTTPS, updates, backups and every setting.
 
 Cornmeal looks for new versions by itself and shows a notice at the top of the app; they're installed under **Settings > Updates**. On a computer one press installs them; in a container the app says how ([Updating](INSTALL.md#updating)).
 

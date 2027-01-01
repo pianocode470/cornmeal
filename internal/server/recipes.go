@@ -87,6 +87,9 @@ func (a *authHandlers) uploadImport(w http.ResponseWriter, r *http.Request, sess
 	case errors.As(err, &rej):
 		writeError(w, http.StatusUnprocessableEntity, string(rej))
 		return
+	case errors.Is(err, importer.ErrInTrash):
+		writeError(w, http.StatusUnprocessableEntity, "Its recipe is in the trash. Open Trash at the bottom of the Recipes screen to put it back.")
+		return
 	case errors.Is(err, importer.ErrKnown):
 		writeError(w, http.StatusConflict, "You've already imported this PDF.")
 		return
@@ -441,14 +444,19 @@ func (a *authHandlers) listImports(w http.ResponseWriter, r *http.Request, sess 
 		a.fail(w, err)
 		return
 	}
+	trashed, err := a.opts.Trash.Count(r.Context(), sess.HouseholdID)
+	if err != nil {
+		a.fail(w, err)
+		return
+	}
 	out := []importJSON{}
 	for _, f := range files {
-		// Finished files show as recipes instead. Only PDFs are listed:
+		// Finished files show as recipes instead, and deleted ones are gone. Only PDFs are listed:
 		// older versions also recorded other files, which stay hidden.
-		if f.Status == importer.StatusDone || f.Kind != importer.KindPDF {
+		if f.Status == importer.StatusDone || f.Status == importer.StatusDeleted || f.Kind != importer.KindPDF {
 			continue
 		}
 		out = append(out, importJSON{ID: f.ID, Name: f.OriginalName, Status: f.Status, Reason: f.Reason})
 	}
-	writeJSON(w, http.StatusOK, map[string]any{"files": out, "progress": progress, "recipe_count": count})
+	writeJSON(w, http.StatusOK, map[string]any{"files": out, "progress": progress, "recipe_count": count, "trash_count": trashed})
 }

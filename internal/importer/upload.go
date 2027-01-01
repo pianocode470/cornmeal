@@ -27,6 +27,9 @@ type UploadResult struct {
 // into the recipes folder, so the folder stays the one place that holds
 // every recipe file; the next scan sees it there and skips it as known.
 //
+// The one exception is a PDF whose recipe was deleted for good: picking it
+// again is how a person gets that recipe back.
+//
 // A rejected file is not saved to the folder, and the Rejection is
 // returned so the app can say why.
 func (w *Watcher) Upload(ctx context.Context, household int64, name string, data []byte) (UploadResult, error) {
@@ -38,15 +41,36 @@ func (w *Watcher) Upload(ctx context.Context, household int64, name string, data
 	w.move()
 
 	sum := sha256Sum(data)
+	again := false // its recipe was deleted for good
+	saved := ""
 	if known, err := w.Store.Known(ctx, household, sum); err != nil {
 		return UploadResult{}, err
 	} else if known {
-		return UploadResult{}, ErrKnown
+		old, inTrash, deleted, err := w.Store.past(ctx, household, sum)
+		switch {
+		case err != nil:
+			return UploadResult{}, err
+		case inTrash:
+			return UploadResult{}, ErrInTrash
+		case !deleted:
+			return UploadResult{}, ErrKnown
+		}
+		again = true
+		if w.Dir != "" && sameFile(filepath.Join(w.Dir, filepath.FromSlash(old)), data) {
+			saved = old // still in the folder, so a second copy isn't needed
+		}
 	}
 
-	saved, err := w.saveToFolder(cleanName(name), data)
-	if err != nil {
-		return UploadResult{}, err
+	if saved == "" {
+		var err error
+		if saved, err = w.saveToFolder(cleanName(name), data); err != nil {
+			return UploadResult{}, err
+		}
+	}
+	if again {
+		if err := w.Store.forgetDeleted(ctx, household, sum); err != nil {
+			return UploadResult{}, err
+		}
 	}
 	f, err := w.record(ctx, household, saved, data)
 	if err != nil {

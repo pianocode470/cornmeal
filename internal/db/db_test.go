@@ -229,3 +229,37 @@ func TestOpenKeepsTheFoodsDayDatabase(t *testing.T) {
 		t.Error("a second, empty database was created")
 	}
 }
+
+func TestEditedMigrationMarksOlderEdits(t *testing.T) {
+	ctx := context.Background()
+	dir := t.TempDir()
+	d, err := Open(ctx, dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	// Put the database back to how it was before 0017.
+	for _, q := range []string{
+		`ALTER TABLE recipes DROP COLUMN edited`,
+		`DELETE FROM schema_migrations WHERE version = 17`,
+		`INSERT INTO households (id, name, password_hash, created_at) VALUES (1, 'Home', 'x', 'now')`,
+		`INSERT INTO recipes (id, household_id, title, method, rating, created_at, updated_at) VALUES
+			(1, 1, 'Untouched', 'pdf_text', 0, 'then', 'then'),
+			(2, 1, 'Edited', 'pdf_text', 0, 'then', 'later'),
+			(3, 1, 'Rated, maybe edited', 'pdf_text', 5, 'then', 'later')`,
+	} {
+		if _, err := d.ExecContext(ctx, q); err != nil {
+			t.Fatalf("%s: %v", q, err)
+		}
+	}
+	d.Close()
+	if d, err = Open(ctx, dir); err != nil {
+		t.Fatal(err)
+	}
+	defer d.Close()
+	for id, want := range map[int]int{1: 0, 2: 1, 3: 0} {
+		var got int
+		if err := d.QueryRowContext(ctx, `SELECT edited FROM recipes WHERE id = ?`, id).Scan(&got); err != nil || got != want {
+			t.Errorf("recipe %d: edited = %d, %v; want %d", id, got, err, want)
+		}
+	}
+}

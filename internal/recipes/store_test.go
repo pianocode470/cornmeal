@@ -193,3 +193,62 @@ func TestUpdate(t *testing.T) {
 		t.Fatalf("cross-household update: %v", err)
 	}
 }
+
+func TestEditedTag(t *testing.T) {
+	s, _, home, other := setup(t)
+	ctx := context.Background()
+	same := Edit{Title: soup.Title, Servings: soup.Servings, SourceURL: soup.SourceURL, Ingredients: soup.Ingredients, Steps: soup.Steps}
+	tests := map[string]struct {
+		change func(id int64) error
+		want   bool
+	}{
+		"just imported":          {func(int64) error { return nil }, false},
+		"rated":                  {func(id int64) error { return s.Rate(ctx, home, id, 4) }, false},
+		"saved without a change": {func(id int64) error { return s.Update(ctx, home, id, same) }, false},
+		"renamed":                {func(id int64) error { return s.Rename(ctx, home, id, "Mine") }, true},
+		"named back": {func(id int64) error {
+			s.Rename(ctx, home, id, "Mine")
+			return s.Rename(ctx, home, id, "")
+		}, false},
+		"servings": {func(id int64) error { e := same; e.Servings = "6"; return s.Update(ctx, home, id, e) }, true},
+		"source":   {func(id int64) error { e := same; e.SourceURL = ""; return s.Update(ctx, home, id, e) }, true},
+		"ingredients": {func(id int64) error {
+			e := same
+			e.Ingredients = []string{"2 onions"}
+			return s.Update(ctx, home, id, e)
+		}, true},
+		"steps": {func(id int64) error {
+			e := same
+			e.Steps = []string{"Simmer.", "Chop."}
+			return s.Update(ctx, home, id, e)
+		}, true},
+		"edited, then saved again": {func(id int64) error {
+			e := same
+			e.Servings = "6"
+			s.Update(ctx, home, id, e)
+			return s.Update(ctx, home, id, e)
+		}, true},
+		"another household tries": {func(id int64) error {
+			e := same
+			e.Servings = "6"
+			if err := s.Update(ctx, other, id, e); !errors.Is(err, ErrNotFound) {
+				t.Errorf("cross-household update: %v", err)
+			}
+			return nil
+		}, false},
+	}
+	for name, tt := range tests {
+		r := soup
+		r.Ingredients = []string{" 1 onion ", "2 cups stock"} // spaces the edit form drops
+		id, err := s.Create(ctx, home, r)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if err := tt.change(id); err != nil {
+			t.Fatalf("%s: %v", name, err)
+		}
+		if got, _ := s.Get(ctx, home, id); got.Edited != tt.want {
+			t.Errorf("%s: edited = %v, want %v", name, got.Edited, tt.want)
+		}
+	}
+}

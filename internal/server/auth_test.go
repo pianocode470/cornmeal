@@ -4,6 +4,7 @@ import (
 	"context"
 	"database/sql"
 	"encoding/json"
+	"log/slog"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -18,6 +19,7 @@ import (
 	"github.com/pianocode470/cornmeal/internal/photos"
 	"github.com/pianocode470/cornmeal/internal/plan"
 	"github.com/pianocode470/cornmeal/internal/recipes"
+	"github.com/pianocode470/cornmeal/internal/trash"
 )
 
 func testOptions(t *testing.T) Options {
@@ -41,6 +43,7 @@ func testOptionsDB(t *testing.T) (Options, *sql.DB) {
 		Limiter: auth.NewLimiter(5, 50, 15*time.Minute),
 		Recipes: recipes.NewStore(d.DB),
 		Photos:  photos.NewStore(d.DB, t.TempDir()),
+		Trash:   trash.NewStore(d.DB, t.TempDir(), slog.New(slog.DiscardHandler)),
 		Imports: importer.NewStore(d.DB),
 		Plan:    plan.NewStore(d.DB),
 		Checks:  grocery.NewChecks(d.DB),

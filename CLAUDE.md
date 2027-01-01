@@ -28,10 +28,11 @@ internal/recipeparse/ finds title, servings, source, ingredients and steps in te
 internal/recipes/    recipe store (household-scoped): AI usage, star ratings, search (folded search_text, every word must match), edits
 internal/grocery/    grocery lists: adds up ingredients across recipes, shows them as a store sells them ("1 jar fennel seeds", need ½ tsp; packages.go), store sections, shared ticks
 internal/plan/       meal board: recipes on days or on "anytime" (no date, own grocery list; people see "Prep Day", PREP_NAME in board.js), order, scale (household-scoped)
+internal/trash/      deleted recipes: 30 days in the trash, then gone for good; everything else leaves out recipes with deleted_at set. The import file stays on record as "deleted", so its PDF isn't imported again unless a person picks it
 internal/quantity/   reads the amount and unit at the start of an ingredient line; scaling (fractions, plurals)
 internal/recipepage/ recipe pages: the strict PDF layout that the recipe prompt asks people's own AI for; says exactly why a page doesn't match
 internal/licenses/   embedded notices.json (generated, do not edit)
-web/                 embedded browser app (web/static); folder.js is the recipes folder in Settings; reset.js is "Forgot the password?"; upload.js imports the PDFs picked with Browse or +, or dropped on the Recipes screen; signout.js asks before signing out; store.js + sw.js are store mode, which must keep working with the server unreachable; send.js moves a list from a computer to a phone; look.js + app.css are the look: six recipe colors, big names, photo.js shows and changes recipe photos, no stand-in dish pictures on recipes (art/ is only for empty screens); fonts/ holds Luckiest Guy
+web/                 embedded browser app (web/static); folder.js is the recipes folder in Settings; reset.js is "Forgot the password?"; upload.js imports the PDFs picked with Browse or +, or dropped on the Recipes screen; signout.js asks before signing out; trash.js deletes recipes and always asks first; store.js + sw.js are store mode, which must keep working with the server unreachable; send.js moves a list from a computer to a phone; look.js + app.css are the look: six recipe colors, big names, photo.js shows and changes recipe photos, no stand-in dish pictures on recipes (art/ is only for empty screens); fonts/ holds Luckiest Guy
 internal/update/     finds new versions in this repository's GitHub releases, checks the Ed25519 signature and SHA-256, downloads; computers update from Settings, containers are only told
 internal/desktop/    installs on a Windows, Mac or Linux computer without Docker: per-user folders, start at login (registry Run key / launchd agent / systemd user service)
 tools/licensecheck/  enforces DEPENDENCIES.md; generates licenses/ and notices
@@ -42,7 +43,7 @@ licenses/            license texts of shipped components (generated)
 DEPENDENCIES.md      the dependency register
 INSTALL.md           the install guide (Docker, Podman, Unraid, standalone, keys, settings); keep it current
 docs/screenshots/     the pictures in README.md
-deploy/unraid/        Unraid container template
+deploy/unraid/        Unraid container template; after changing it, copy it unchanged to templates/cornmeal.xml in the public unraid-templates repository, which Unraid's Community Apps reads
 Dockerfile, compose.yaml, .github/workflows/ci.yml
 ```
 
